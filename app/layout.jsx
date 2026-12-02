@@ -1,4 +1,5 @@
 import { Outfit } from "next/font/google";
+import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "react-hot-toast";
 import StoreProvider from "@/app/StoreProvider";
 import "./globals.css";
@@ -11,13 +12,16 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
+    const content = (
+        <StoreProvider>
+            <Toaster />
+            {children}
+        </StoreProvider>
+    );
     return (
         <html lang="en">
             <body className={`${outfit.className} antialiased`}>
-                <StoreProvider>
-                    <Toaster />
-                    {children}
-                </StoreProvider>
+                {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? <ClerkProvider>{content}</ClerkProvider> : content}
             </body>
         </html>
     );

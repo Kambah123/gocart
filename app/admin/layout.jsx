@@ -1,17 +1,18 @@
 import AdminLayout from "@/components/admin/AdminLayout";
+import { redirect } from "next/navigation";
+import { AuthorizationError, requireRole } from "@/lib/auth/authorization";
 
 export const metadata = {
     title: "GoCart. - Admin",
     description: "GoCart. - Admin",
 };
 
-export default function RootAdminLayout({ children }) {
-
-    return (
-        <>
-            <AdminLayout>
-                {children}
-            </AdminLayout>
-        </>
-    );
+export default async function RootAdminLayout({ children }) {
+    try {
+        await requireRole("ADMIN");
+    } catch (error) {
+        if (error instanceof AuthorizationError) redirect(error.message === "Authentication required." ? "/sign-in" : "/");
+        throw error;
+    }
+    return <AdminLayout>{children}</AdminLayout>;
 }

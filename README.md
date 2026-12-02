@@ -1,85 +1,107 @@
-<div align="center">
-  <h1><img src="https://gocart-gs.vercel.app/favicon.ico" width="20" height="20" alt="GoCart Favicon">
-   GoCart</h1>
-  <p>
-    An open-source multi-vendor e-commerce platform built with Next.js and Tailwind CSS.
-  </p>
-  <p>
-    <a href="https://github.com/GreatStackDev/goCart/blob/main/LICENSE.md"><img src="https://img.shields.io/github/license/GreatStackDev/goCart?style=for-the-badge" alt="License"></a>
-    <a href="https://github.com/GreatStackDev/goCart/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge" alt="PRs Welcome"></a>
-    <a href="https://github.com/GreatStackDev/goCart/issues"><img src="https://img.shields.io/github/issues/GreatStackDev/goCart?style=for-the-badge" alt="GitHub issues"></a>
-  </p>
-</div>
+# GoCart — Nigerian multi-vendor marketplace
 
----
+GoCart is an existing Next.js marketplace starter aimed at an initial launch in Kebbi State, Nigeria. The storefront, Redux-backed shopping UI, vendor/admin dashboards, sample catalog, and original Prisma commerce schema are retained. This setup adds production-oriented service foundations; it does **not** implement delivery management, multi-vendor checkout, payment processing, or production deployment.
 
-## 📖 Table of Contents
+## Existing application and stack
 
-- [✨ Features](#-features)
-- [🛠️ Tech Stack](#-tech-stack)
-- [🚀 Getting Started](#-getting-started)
-- [🤝 Contributing](#-contributing)
-- [📜 License](#-license)
+- Next.js 15 App Router, React 19, and Tailwind CSS 4
+- Redux Toolkit, Recharts, Lucide React, and react-hot-toast
+- Prisma 6 with Neon PostgreSQL adapter
+- Clerk for authentication and verified user webhooks
+- Inngest for asynchronous background workflows
+- ImageKit for marketplace image storage and delivery
+- npm as the package manager
 
----
+The source starter includes storefront, product, cart, order, store dashboard, and admin dashboard pages, plus Product, Store, Order, Address, Coupon, Rating, and User Prisma models. Several screens are UI/demo scaffolding; do not assume they already perform real database-backed commerce operations.
 
-## Features
+## Requirements and local setup
 
-- **Multi-Vendor Architecture:** Allows multiple vendors to register, manage their own products, and sell on a single platform.
-- **Customer-Facing Storefront:** A beautiful and responsive user interface for customers to browse and purchase products.
-- **Vendor Dashboards:** Dedicated dashboards for vendors to manage products, view sales analytics, and track orders.
-- **Admin Panel:** A comprehensive dashboard for platform administrators to oversee vendors, products, and commissions.
-
-## 🛠️ Tech Stack <a name="-tech-stack"></a>
-
-- **Framework:** Next.js
-- **Styling:** Tailwind CSS
-- **UI Components:** Lucide React for icons
-- **State Management:** Redux Toolkit
-
-## 🚀 Getting Started <a name="-getting-started"></a>
-
-First, install the dependencies. We recommend using `npm` for this project.
+Use Node.js 20 or newer and npm.
 
 ```bash
+git clone https://github.com/GreatStackDev/gocart.git
+cd gocart
 npm install
+cp .env.example .env.local
 ```
 
-Then, run the development server:
+Replace the placeholders in `.env.local` with your service values. Do not commit `.env.local` or any secret. Public product browsing and non-auth-dependent screens can be inspected without credentials; protected routes intentionally fail closed until Clerk is configured.
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Clerk
 
-You can start editing the page by modifying `app/(public)/page.js`. The page auto-updates as you edit the file.
+1. Create a Clerk application and copy its publishable and secret keys into `.env.local`.
+2. Configure the sign-in and sign-up paths as `/sign-in` and `/sign-up` (or set the optional route URL variables).
+3. Add a Clerk webhook endpoint at `https://YOUR_HOST/api/webhooks/clerk`, subscribe to `user.created`, `user.updated`, and `user.deleted`, and set its signing secret as `CLERK_WEBHOOK_SECRET`.
+4. Verify webhook deliveries in Clerk before allowing customer accounts to depend on synchronization.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Outfit](https://vercel.com/font), a new font family for Vercel.
+Clerk user IDs are the `User.id` primary keys. Webhooks upsert profile fields and never accept a role from Clerk metadata or a browser request. New records receive `CUSTOMER`. Deleted Clerk users are soft-marked in the application database to preserve order history. `requireUser` and `requireRole` are server-side authorization helpers. Middleware requires authentication for `/orders`, `/create-store`, `/store`, and `/admin`; server layouts additionally require a database role for vendor/admin dashboards. Promotion to `VENDOR` or `ADMIN` must happen through trusted, audited server/database administration—never client metadata or public self-service input. Vendor application approval UI/API is not implemented in this infrastructure task.
 
----
+## Neon and Prisma
 
-## 🤝 Contributing <a name="-contributing"></a>
+Create separate Neon development and production databases/branches. Set `DATABASE_URL` to the pooled Neon connection URL for runtime access and `DIRECT_URL` to its unpooled/direct URL for Prisma CLI migrations. Preserve `sslmode=require` and Neon-provided host/database settings.
 
-We welcome contributions! Please see our [CONTRIBUTING.md](./CONTRIBUTING.md) for more details on how to get started.
+```bash
+npm run prisma:generate
+npm run prisma:validate
+```
 
----
+This repository initially had no migration history. The migration directory now records the original GoCart schema in `20261201000000_initial_gocart_schema`, followed by the additive role migration at `20261202100000_add_user_role_and_clerk_soft_delete` (`UserRole` defaults to `CUSTOMER`; `clerkDeletedAt` preserves order history). For a new, empty development database, configure URLs and run:
 
-## 📜 License <a name="-license"></a>
+```bash
+npm run prisma:migrate
+```
 
-This project is licensed under the MIT License. See the [LICENSE.md](./LICENSE.md) file for details.
+For an existing database, first take a backup and compare its actual schema with the original migration. If it exactly matches that original GoCart schema, a qualified operator can baseline only the original migration, then deploy the additive role migration:
 
-## Learn More
+```bash
+npx prisma migrate resolve --applied 20261201000000_initial_gocart_schema
+npm run prisma:migrate:deploy
+```
 
-To learn more about Next.js, take a look at the following resources:
+Do not mark a migration applied unless the live schema has been inspected and verified to match. If it differs, reconcile it with a qualified operator before deployment. Never use `prisma db push` or run these migrations against valuable data without a reviewed backup and schema comparison.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The Prisma singleton connects only when application code accesses it. Live database connectivity requires valid Neon credentials and has not been represented as verified by code setup alone.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Inngest
+
+The Next.js handler is `/api/inngest`, and functions live under `inngest/functions/`. The `gocart/setup.ping` event is a no-side-effect discovery/smoke-test function. Inngest retries and durable steps make its execution safe to retry.
+
+For local development, run the Inngest Dev Server alongside the app: start Next.js with `INNGEST_DEV=1 npm run dev`, then run `npx inngest-cli@latest dev -u http://localhost:3000/api/inngest` in another terminal. `INNGEST_DEV=1` is local-only and must not be set in hosted production. For hosted Inngest, set `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY` in the deployment environment and register the endpoint. The endpoint has not been live-tested without an Inngest service/dev server.
+
+## ImageKit
+
+Set the public key, private key, and URL endpoint in server/deployment environment settings. The private key is read only from server-side code. `POST /api/uploads` accepts multipart `file` and optional `purpose` (`products`, `storefronts`, or `categories`), requires a database-backed `VENDOR` or `ADMIN` role, permits JPEG/PNG/WebP/AVIF up to 5 MB, and stores uploads in a user-scoped folder. The ImageKit upload utility returns an optimized delivery URL; use ImageKit URL transformations in existing image components when connecting persisted product records. Uploads are currently proxied through the app to validate actual file MIME and size before ImageKit accepts the file.
+
+## Testing and checks
+
+```bash
+npm run prisma:generate
+npm run prisma:validate
+npm run build
+```
+
+Set real service keys only in ignored local/deployment environment files. Neon connectivity, Clerk sign-in/webhook delivery, Inngest discovery/execution with a running dev/hosted server, and ImageKit upload require credentials/service dashboards and must be tested separately. This setup does not migrate production data or deploy the app.
+
+## Production preparation
+
+- Configure environment variables separately for development, preview, and production.
+- Confirm Clerk production keys, webhook URL/secret, authorized redirect URLs, and webhook retry logs.
+- Review and baseline the existing production Neon schema before applying additive migrations; configure backup/PITR policy.
+- Configure Inngest production endpoint and keys, then test retries, failure visibility, and event delivery.
+- Configure ImageKit account restrictions and check upload costs/retention.
+- Add and test database-backed store application/approval and real commerce APIs before enabling operational orders.
+- Review security headers, rate limiting, logging/alerting, privacy retention, and Nigerian consumer/payment obligations.
+- Do not publish/deploy until the owner explicitly approves.
+
+## Future marketplace schema direction
+
+The current `Order` belongs to exactly one `Store`; multi-vendor checkout should introduce a `ParentOrder` (buyer, address snapshot, checkout total, payment intent/status) and vendor-specific `VendorOrder`/suborders (store, fulfillment status, subtotal, commission/settlement snapshot), with `OrderItem` linked to a suborder. A phased migration can retain the current order table as the vendor suborder table while introducing a parent record and backfilling one parent per existing order. Model payment attempts/transactions separately from orders, including provider references, idempotency keys, amount/currency, and immutable status events. Add explicit `Commission`/`VendorSettlement` ledger records with gross, fee, net, payout status, and audit references. Future delivery assignments should reference a vendor suborder (or shipment package), customer/store pickup and delivery addresses, assigned rider, status history, and timestamps; delivery is deliberately out of scope now. Use `Decimal`/integer minor currency units rather than current floating-point prices before live payments.
+
+## Contribution and license
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md). The project is licensed under [MIT](./LICENSE.md).
