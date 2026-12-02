@@ -4,7 +4,7 @@ GoCart is an existing Next.js marketplace starter aimed at an initial launch in 
 
 ## Existing application and stack
 
-- Next.js 15 App Router, React 19, and Tailwind CSS 4
+- Next.js 15 App Router (currently pinned to the maintained security release 15.5.29), React 19, and Tailwind CSS 4
 - Redux Toolkit, Recharts, Lucide React, and react-hot-toast
 - Prisma 6 with Neon PostgreSQL adapter
 - Clerk for authentication and verified user webhooks
@@ -97,6 +97,10 @@ Set real service keys only in ignored local/deployment environment files. Neon c
 - Add and test database-backed store application/approval and real commerce APIs before enabling operational orders.
 - Review security headers, rate limiting, logging/alerting, privacy retention, and Nigerian consumer/payment obligations.
 - Do not publish/deploy until the owner explicitly approves.
+
+### Vercel security-block troubleshooting
+
+Vercel blocks new deployments when the resolved Next.js version is vulnerable to CVE-2025-66478. Keep `next` and `eslint-config-next` updated together; this branch uses Next.js `15.5.29`, the maintained Next.js 15 security release. If Vercel reports a successful build followed by a vulnerable-version block, check the exact branch and commit in the deployment log and inspect the resolved dependency from that commit. The supplied deployment log built `main` at `8366667`, not the integration branch containing this update. Merge the fixed branch into `main`, or deliberately change the Vercel project's deployment branch after reviewing its implications. Do not set `DANGEROUSLY_DEPLOY_VULNERABLE_CVE_2025_66478` to bypass the protection.
 
 ## Future marketplace schema direction
 
