@@ -56,7 +56,7 @@ const ProductDetails = ({ product }) => {
                     </button>
                 </div>
                 <hr className="border-gray-300 my-5" />
-                <p className="text-sm text-slate-500">Check the seller's product details and available fulfilment arrangements before placing an order.</p>
+                <p className="text-sm text-slate-500">Check the seller&apos;s product details and available fulfilment arrangements before placing an order.</p>
             </div>
         </div>
     )
