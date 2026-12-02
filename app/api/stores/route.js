@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db/prisma";
+import { AuthorizationError, requireUser } from "@/lib/auth/authorization";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function POST(request) {
+    try {
+        const user = await requireUser();
+        const body = await request.json();
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        const username = typeof body.username === "string" ? body.username.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "") : "";
+        const description = typeof body.description === "string" ? body.description.trim() : "";
+        const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+        const contact = typeof body.contact === "string" ? body.contact.trim() : "";
+        const address = typeof body.address === "string" ? body.address.trim() : "";
+        const logo = typeof body.logo === "string" && /^https:\/\//i.test(body.logo) ? body.logo : "https://placehold.co/256x256?text=Store";
+        if (!name || name.length > 100 || username.length < 3 || username.length > 40 || !/^[a-z0-9-]+$/.test(username) || !description || description.length > 1500 || !/^\S+@\S+\.\S+$/.test(email) || !contact || contact.length > 30 || !address || address.length > 300) {
+            return NextResponse.json({ error: "Complete all store details with a valid store username and email." }, { status: 400 });
+        }
+        const existing = await prisma.store.findFirst({ where: { OR: [{ userId: user.id }, { username }] } });
+        if (existing) return NextResponse.json({ error: existing.userId === user.id ? "You have already submitted a store application." : "That store username is already taken." }, { status: 409 });
+        const store = await prisma.store.create({
+            data: { userId: user.id, name, username, description, email, contact, address, logo, status: "pending", isActive: false },
+        });
+        await prisma.user.update({ where: { id: user.id }, data: { role: "VENDOR" } });
+        return NextResponse.json({ store, message: "Your store application has been submitted for review." }, { status: 201 });
+    } catch (error) {
+        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message.includes("required") ? 401 : 403 });
+        console.error("Store application failed", error instanceof Error ? error.message : "unknown");
+        return NextResponse.json({ error: "Unable to submit your store application." }, { status: 500 });
+    }
+}
+
+export async function GET(request) {
+    try {
+        const username = new URL(request.url).searchParams.get("username");
+        if (!username) return NextResponse.json({ error: "A store username is required." }, { status: 400 });
+        const store = await prisma.store.findFirst({
+            where: { username: username.toLowerCase(), isActive: true, status: "approved" },
+            include: { Product: { where: { inStock: true }, include: { rating: true }, orderBy: { createdAt: "desc" } } },
+        });
+        if (!store) return NextResponse.json({ error: "Store not found." }, { status: 404 });
+        return NextResponse.json({ store });
+    } catch (error) {
+        return NextResponse.json({ error: "Unable to load store." }, { status: 500 });
+    }
+}
