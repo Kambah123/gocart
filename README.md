@@ -1,6 +1,6 @@
-# Kebbi Marketplace — Nigerian multi-vendor marketplace
+# KebbiMart — Nigerian multi-vendor marketplace
 
-This repository adapts the GoCart Next.js marketplace starter for an initial launch in Kebbi State, Nigeria. “Kebbi Marketplace” is a temporary working label until the permanent brand name is confirmed. The storefront, Redux-backed shopping UI, vendor/admin dashboards, sample catalog, and original Prisma commerce schema are retained. This setup adds production-oriented service foundations; it does **not** implement delivery management, multi-vendor checkout, payment processing, or production deployment.
+This repository adapts the GoCart Next.js marketplace starter into KebbiMart, a multi-vendor marketplace for Kebbi State, Nigeria. It retains the existing Next.js, Redux, Clerk, Prisma and Neon architecture while replacing demo storefront and seller flows with database-backed marketplace APIs. Delivery management, live checkout and payment processing remain out of scope until separately implemented and tested.
 
 ## Existing application and stack
 
@@ -12,7 +12,7 @@ This repository adapts the GoCart Next.js marketplace starter for an initial lau
 - ImageKit for marketplace image storage and delivery
 - npm as the package manager
 
-The source starter includes storefront, product, cart, order, store dashboard, and admin dashboard pages, plus Product, Store, Order, Address, Coupon, Rating, and User Prisma models. Several screens are UI/demo scaffolding; do not assume they already perform real database-backed commerce operations.
+The source starter includes storefront, product, cart, order, store dashboard, and admin dashboard pages, plus Product, Store, Order, Address, Coupon, Rating, and User Prisma models. Public product browsing, store applications, seller product management, seller metrics, customer order history, seller order views and admin store review are connected to Neon APIs. Checkout and payment processing are still disabled. Existing order rows can be read, but a complete buyer checkout/order-creation flow is not enabled.
 
 ## Requirements and local setup
 
@@ -39,11 +39,11 @@ npm run dev
 3. Add a Clerk webhook endpoint at `https://YOUR_HOST/api/webhooks/clerk`, subscribe to `user.created`, `user.updated`, and `user.deleted`, and set its signing secret as `CLERK_WEBHOOK_SECRET`.
 4. Verify webhook deliveries in Clerk before allowing customer accounts to depend on synchronization.
 
-Clerk user IDs are the `User.id` primary keys. Webhooks upsert profile fields and never accept a role from Clerk metadata or a browser request. New records receive `CUSTOMER`. Deleted Clerk users are soft-marked in the application database to preserve order history. `requireUser` and `requireRole` are server-side authorization helpers. Middleware requires authentication for `/orders`, `/create-store`, `/store`, and `/admin`; server layouts additionally require a database role for vendor/admin dashboards. Promotion to `VENDOR` or `ADMIN` must happen through trusted, audited server/database administration—never client metadata or public self-service input. Vendor application approval UI/API is not implemented in this infrastructure task.
+Clerk user IDs are the `User.id` primary keys. Webhooks upsert profile fields and never accept a role from Clerk metadata or a browser request. New records receive `CUSTOMER`. Deleted Clerk users are soft-marked in the application database to preserve order history. `requireUser` and `requireRole` are server-side authorization helpers. Middleware requires authentication for `/orders`, `/create-store`, `/store`, and `/admin`; server layouts additionally require a database role for vendor/admin dashboards. Promotion to `VENDOR` or `ADMIN` must happen through trusted, audited server/database administration—never client metadata or public self-service input. Seller applications create a pending store record and request vendor access. The admin store-review API and approval pages can approve, reject or suspend stores. Only approved active stores can publish products or appear in the public catalog.
 
 ## Neon and Prisma
 
-Create separate Neon development and production databases/branches. Set `DATABASE_URL` to the pooled Neon connection URL for runtime access and `DIRECT_URL` to its unpooled/direct URL for Prisma CLI migrations. Preserve `sslmode=require` and Neon-provided host/database settings.
+Create separate Neon development and production databases/branches. Set `DATABASE_URL` to the pooled Neon connection URL for runtime access and `DATABASE_URL_UNPOOLED` to its unpooled/direct URL for Prisma CLI migrations. Preserve `sslmode=require` and Neon-provided host/database settings.
 
 ```bash
 npm run prisma:generate
@@ -65,7 +65,7 @@ npm run prisma:migrate:deploy
 
 Do not mark a migration applied unless the live schema has been inspected and verified to match. If it differs, reconcile it with a qualified operator before deployment. Never use `prisma db push` or run these migrations against valuable data without a reviewed backup and schema comparison.
 
-The Prisma singleton connects only when application code accesses it. Live database connectivity requires valid Neon credentials and has not been represented as verified by code setup alone.
+The Prisma singleton connects only when application code accesses it. The KebbiMart Neon production and development branches are configured in Vercel with separate pooled and direct connection URLs; verify runtime connectivity with a deployed health check before launch.
 
 ## Inngest
 
@@ -94,13 +94,13 @@ Set real service keys only in ignored local/deployment environment files. Neon c
 - Review and baseline the existing production Neon schema before applying additive migrations; configure backup/PITR policy.
 - Configure Inngest production endpoint and keys, then test retries, failure visibility, and event delivery.
 - Configure ImageKit account restrictions and check upload costs/retention.
-- Add and test database-backed store application/approval and real commerce APIs before enabling operational orders.
+- Configure Clerk and ImageKit keys, bootstrap the first trusted ADMIN account, and test seller applications, approvals, image uploads and catalog publishing. Implement and test a payment-backed checkout before enabling operational orders.
 - Review security headers, rate limiting, logging/alerting, privacy retention, and Nigerian consumer/payment obligations.
 - Do not publish/deploy until the owner explicitly approves.
 
 ### Vercel security-block troubleshooting
 
-Vercel blocks new deployments when the resolved Next.js version is vulnerable to CVE-2025-66478. Keep `next` and `eslint-config-next` updated together; this branch uses Next.js `15.5.29`, the maintained Next.js 15 security release. If Vercel reports a successful build followed by a vulnerable-version block, check the exact branch and commit in the deployment log and inspect the resolved dependency from that commit. The supplied deployment log built `main` at `8366667`, not the integration branch containing this update. Merge the fixed branch into `main`, or deliberately change the Vercel project's deployment branch after reviewing its implications. Do not set `DANGEROUSLY_DEPLOY_VULNERABLE_CVE_2025_66478` to bypass the protection.
+Vercel blocks new deployments when the resolved Next.js version is vulnerable to CVE-2025-66478. Keep `next` and `eslint-config-next` updated together; this branch uses Next.js `15.5.29`, the maintained Next.js 15 security release. If Vercel reports a successful build followed by a vulnerable-version block, check the exact branch and commit in the deployment log and inspect the resolved dependency from that commit. Check the exact branch and commit in the deployment log before assuming a code change is live. Do not set `DANGEROUSLY_DEPLOY_VULNERABLE_CVE_2025_66478` to bypass the protection.
 
 ## Future marketplace schema direction
 
