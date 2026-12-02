@@ -43,7 +43,7 @@ export default function CreateStore() {
             <h1 className="text-3xl font-semibold text-slate-800">Your seller application</h1>
             <div className="mt-6 rounded-xl border border-slate-200 p-6">
                 <p className="font-semibold text-lg">{existingStore.name}</p>
-                <p className="text-slate-500 mt-1">kebbimart.com/shop/{existingStore.username}</p>
+                <p className="text-slate-500 mt-1">Store username: @{existingStore.username}</p>
                 <p className="mt-4 text-sm">Status: <strong className="capitalize">{existingStore.status}</strong></p>
                 <p className="text-sm text-slate-500 mt-2">{existingStore.isActive ? "Your store is live." : "Your store is awaiting review. You can access seller tools once it is approved."}</p>
             </div>
