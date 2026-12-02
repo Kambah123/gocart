@@ -55,6 +55,8 @@ export default function CreateStore() {
                             <p className="max-w-lg">Have a business in Kebbi State? Create your seller profile and submit your store details for review. Your storefront can go live after the marketplace team approves it.</p>
                         </div>
 
+                        <p className="max-w-lg rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Seller registration is currently a preview form. Applications are not submitted or reviewed yet.</p>
+
                         <label className="mt-10 cursor-pointer">
                             Store Logo
                             <Image src={storeInfo.image ? URL.createObjectURL(storeInfo.image) : assets.upload_area} className="rounded-lg mt-2 h-16 w-auto" alt="" width={150} height={100} />
@@ -79,7 +81,7 @@ export default function CreateStore() {
                         <p>Address</p>
                         <textarea name="address" onChange={onChangeHandler} value={storeInfo.address} rows={5} placeholder="Street, area, town/city, state" className="border border-slate-300 outline-slate-400 w-full max-w-lg p-2 rounded resize-none" />
 
-                        <button className="bg-slate-800 text-white px-12 py-2 rounded mt-10 mb-40 active:scale-95 hover:bg-slate-900 transition ">Submit</button>
+                        <button type="button" disabled className="bg-slate-300 text-slate-600 px-12 py-2 rounded mt-10 mb-40 cursor-not-allowed">Seller registration coming soon</button>
                     </form>
                 </div>
             ) : (
