@@ -20,7 +20,7 @@ const Navbar = () => {
         <nav className="relative bg-white">
             <div className="mx-6">
                 <div className="flex items-center justify-between max-w-7xl mx-auto py-4 transition-all">
-                    <BrandLogo />
+                    <BrandLogo priority />
                     <div className="hidden sm:flex items-center gap-4 lg:gap-7 text-slate-600">
                         <Link href="/">Home</Link>
                         <Link href="/shop">Explore products</Link>
