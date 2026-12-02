@@ -7,8 +7,8 @@ import "./globals.css";
 const outfit = Outfit({ subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata = {
-    title: "GoCart. - Shop smarter",
-    description: "GoCart. - Shop smarter",
+    title: "Kebbi Marketplace | Shop local, discover more",
+    description: "Discover products from local businesses and independent sellers across Kebbi State, Nigeria.",
 };
 
 export default function RootLayout({ children }) {
@@ -19,7 +19,7 @@ export default function RootLayout({ children }) {
         </StoreProvider>
     );
     return (
-        <html lang="en">
+        <html lang="en-NG">
             <body className={`${outfit.className} antialiased`}>
                 {process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ? <ClerkProvider>{content}</ClerkProvider> : content}
             </body>
