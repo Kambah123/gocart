@@ -15,6 +15,7 @@ export default function SignUpPage() {
       const session=await authClient.getSession();
       if(session?.error) throw new Error(session.error.message || "Could not verify your new account.");
       if(!session?.data?.user) { setNotice("Your account was created, but you are not signed in yet. Check your email for verification instructions, then sign in."); return; }
+      window.dispatchEvent(new Event("kebbimart:auth-changed"));
       router.replace("/"); router.refresh();
     } catch(err) { setError(err?.message || "Unable to create your account. Please try again."); }
     finally { setPending(false); }
