@@ -1,22 +1,15 @@
 'use client'
 import Link from "next/link"
+import BrandLogo from "@/components/BrandLogo"
 
-const StoreNavbar = () => {
-
-
-    return (
-        <div className="flex items-center justify-between px-12 py-3 border-b border-slate-200 transition-all">
-            <Link href="/" className="relative text-4xl font-semibold text-slate-700">
-                <span className="text-green-600">go</span>cart<span className="text-green-600 text-5xl leading-0">.</span>
-                <p className="absolute text-xs font-semibold -top-1 -right-11 px-3 p-0.5 rounded-full flex items-center gap-2 text-white bg-green-500">
-                    Store
-                </p>
-            </Link>
-            <div className="flex items-center gap-3">
-                <p>Hi, Seller</p>
-            </div>
+const StoreNavbar = ({ storeInfo }) => (
+    <div className="flex items-center justify-between gap-4 px-5 sm:px-10 py-3 border-b border-slate-200 bg-white">
+        <BrandLogo />
+        <div className="text-right">
+            <p className="text-xs text-slate-500">Seller workspace</p>
+            <p className="text-sm font-semibold text-slate-800">{storeInfo?.name || "Your store"}</p>
         </div>
-    )
-}
-
+        <Link href="/" className="text-sm text-[#00502E]">View marketplace</Link>
+    </div>
+)
 export default StoreNavbar
