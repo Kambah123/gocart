@@ -5,19 +5,20 @@ import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 
 export default function SignInPage() {
-  const router = useRouter();
-  const [email,setEmail] = useState("");
-  const [password,setPassword] = useState("");
-  const [pending,setPending] = useState(false);
-  const [error,setError] = useState("");
+  const router=useRouter();
+  const [email,setEmail]=useState("");
+  const [password,setPassword]=useState("");
+  const [pending,setPending]=useState(false);
+  const [error,setError]=useState("");
   async function submit(event) {
     event.preventDefault(); setPending(true); setError("");
     try {
-      const result = await authClient.signIn.email({email:email.trim().toLowerCase(),password});
-      if (result?.error) throw new Error(result.error.message || "Unable to sign in.");
-      const session = await authClient.getSession();
-      if (session?.error) throw new Error(session.error.message || "Could not verify your session.");
-      if (!session?.data?.user) throw new Error("Login was not completed. Check your email and password and try again.");
+      const result=await authClient.signIn.email({email:email.trim().toLowerCase(),password});
+      if(result?.error) throw new Error(result.error.message || "Unable to sign in.");
+      const session=await authClient.getSession();
+      if(session?.error) throw new Error(session.error.message || "Could not verify your session.");
+      if(!session?.data?.user) throw new Error("The login request succeeded but no active session was found. Please try again.");
+      window.dispatchEvent(new Event("kebbimart:auth-changed"));
       router.replace("/"); router.refresh();
     } catch(err) { setError(err?.message || "Unable to sign in. Please try again."); }
     finally { setPending(false); }
