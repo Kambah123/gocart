@@ -36,7 +36,7 @@ export default function StoreManageProducts() {
 
     return <>
         <h1 className="text-2xl text-slate-800 font-semibold mb-5">Manage products</h1>
-        {products.length === 0 ? <p className="text-slate-500 border rounded-lg p-6">You haven't added any products yet.</p> : (
+        {products.length === 0 ? <p className="text-slate-500 border rounded-lg p-6">You have not added any products yet.</p> : (
             <div className="overflow-x-auto rounded-lg border border-slate-200">
                 <table className="w-full text-left text-sm">
                     <thead className="bg-slate-50 text-slate-600"><tr><th className="p-3">Product</th><th className="p-3">Listed</th><th className="p-3">Price</th><th className="p-3">Stock</th></tr></thead>
