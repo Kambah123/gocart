@@ -1,6 +1,6 @@
-# GoCart — Nigerian multi-vendor marketplace
+# Kebbi Marketplace — Nigerian multi-vendor marketplace
 
-GoCart is an existing Next.js marketplace starter aimed at an initial launch in Kebbi State, Nigeria. The storefront, Redux-backed shopping UI, vendor/admin dashboards, sample catalog, and original Prisma commerce schema are retained. This setup adds production-oriented service foundations; it does **not** implement delivery management, multi-vendor checkout, payment processing, or production deployment.
+This repository adapts the GoCart Next.js marketplace starter for an initial launch in Kebbi State, Nigeria. “Kebbi Marketplace” is a temporary working label until the permanent brand name is confirmed. The storefront, Redux-backed shopping UI, vendor/admin dashboards, sample catalog, and original Prisma commerce schema are retained. This setup adds production-oriented service foundations; it does **not** implement delivery management, multi-vendor checkout, payment processing, or production deployment.
 
 ## Existing application and stack
 
@@ -19,7 +19,7 @@ The source starter includes storefront, product, cart, order, store dashboard, a
 Use Node.js 20 or newer and npm.
 
 ```bash
-git clone https://github.com/GreatStackDev/gocart.git
+git clone https://github.com/Kambah123/gocart.git
 cd gocart
 npm install
 cp .env.example .env.local
