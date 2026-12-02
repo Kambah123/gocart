@@ -7,8 +7,9 @@ import "./globals.css";
 const outfit = Outfit({ subsets: ["latin"], weight: ["400", "500", "600"] });
 
 export const metadata = {
-    title: "Kebbi Marketplace | Shop local, discover more",
+    title: "KebbiMart | Shop local, discover more",
     description: "Discover products from local businesses and independent sellers across Kebbi State, Nigeria.",
+    applicationName: "KebbiMart",
 };
 
 export default function RootLayout({ children }) {
