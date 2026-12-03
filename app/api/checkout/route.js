@@ -51,9 +51,6 @@ export async function POST(request) {
       return orders;
     });
     if(paymentMethod==="COD") return NextResponse.json({orders:created.map(x=>x.id),total:subtotal+fee},{status:201});
-    const secret=process.env.FLW_SECRET_KEY;
-    const appUrl=(process.env.NEXT_PUBLIC_APP_URL||"").replace(/\/$/,"");
-    if(!secret || !appUrl.startsWith("https://")) return NextResponse.json({error:"Online payment is temporarily unavailable. Please choose cash on delivery."},{status:503});
     const flw=await fetch("https://api.flutterwave.com/v3/payments",{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({
       tx_ref:checkoutRef,amount:Math.round((subtotal+fee)*100)/100,currency:"NGN",
       redirect_url:appUrl+"/api/payments/flutterwave/callback",
