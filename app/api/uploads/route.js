@@ -25,7 +25,7 @@ export async function POST(request) {
 
         // Uploads for products/storefronts are restricted to an approved seller.
         // Admins may upload marketplace assets for moderation.
-        if (purpose === "products" || purpose === "storefronts") {
+        if (purpose === "products") {
             if (user.role !== "ADMIN") {
                 const store = await prisma.store.findUnique({ where: { userId: user.id }, select: { isActive: true, status: true } });
                 if (!store || !store.isActive || store.status !== "approved") {
