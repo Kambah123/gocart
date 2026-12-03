@@ -31,7 +31,7 @@ export async function POST(request) {
     const allocations = new Map(allocateCheckoutDeliveryFee([...groups.keys()],fee).map(x=>[x.storeId,x.deliveryFee]));
     const checkoutRef = "KM-"+randomUUID();
     const secret=process.env.FLW_SECRET_KEY;
-    const appUrl=(process.env.NEXT_PUBLIC_APP_URL||"").replace(/\\/$/, "");
+    const appUrl=(process.env.NEXT_PUBLIC_APP_URL||"").replace(/\/$/, "");
     if (paymentMethod === "FLUTTERWAVE" && (!secret || !appUrl.startsWith("https://"))) {
       return NextResponse.json({error:"Online payment is temporarily unavailable. Please choose cash on delivery."},{status:503});
     }
