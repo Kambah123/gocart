@@ -62,7 +62,7 @@ const Navbar = () => {
 
     const accountLinks = user ? (
         <div className="flex items-center gap-3 text-sm">
-            <Link href="/orders" className="flex items-center gap-1.5 text-slate-600 hover:text-[#00502E]"><Package size={17}/> My orders</Link>
+            <Link href="/profile" className="flex items-center gap-1.5 text-slate-600 hover:text-[#00502E]"><UserRound size={17}/> Profile</Link><Link href="/orders" className="flex items-center gap-1.5 text-slate-600 hover:text-[#00502E]"><Package size={17}/> My orders</Link>
             <span className="hidden lg:inline max-w-36 truncate text-slate-600">{user.name || user.email}</span>
             <button onClick={handleSignOut} disabled={signingOut} className="px-4 py-2 border border-slate-200 hover:border-red-200 hover:text-red-600 rounded-full disabled:opacity-60">
                 {signingOut ? "Signing out..." : "Sign out"}
@@ -95,7 +95,7 @@ const Navbar = () => {
                     </div>
                     <div className="sm:hidden flex items-center gap-3">
                         <Link href="/cart" aria-label="Shopping cart" className="relative text-slate-700"><ShoppingCart size={21}/><span className="absolute -top-2 -right-2 text-[9px] text-white bg-[#00502E] min-w-4 h-4 px-1 rounded-full flex items-center justify-center">{cartCount}</span></Link>
-                        {user ? <button onClick={handleSignOut} disabled={signingOut} className="px-3 py-2 border border-slate-200 text-sm rounded-full">{signingOut ? "..." : "Sign out"}</button> : authLoading ? <span className="h-8 w-16 rounded-full bg-slate-100 animate-pulse"/> : <Link href="/sign-in" className="px-4 py-2 bg-[#00502E] text-sm text-white rounded-full">Sign in</Link>}
+                        {user ? <><Link href="/profile" aria-label="Your profile" className="text-slate-700"><UserRound size={20}/></Link><button onClick={handleSignOut} disabled={signingOut} className="px-3 py-2 border border-slate-200 text-sm rounded-full">{signingOut ? "..." : "Sign out"}</button></> : authLoading ? <span className="h-8 w-16 rounded-full bg-slate-100 animate-pulse"/> : <Link href="/sign-in" className="px-4 py-2 bg-[#00502E] text-sm text-white rounded-full">Sign in</Link>}
                     </div>
                 </div>
             </div>
