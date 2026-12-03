@@ -8,6 +8,8 @@ export default function CreateStore() {
     const router = useRouter()
     const [loading, setLoading] = useState(true)
     const [submitting, setSubmitting] = useState(false)
+    const [logoFile, setLogoFile] = useState(null)
+    const [logoPreview, setLogoPreview] = useState("")
     const [existingStore, setExistingStore] = useState(null)
     const [storeInfo, setStoreInfo] = useState({ name: "", username: "", description: "", email: "", contact: "", address: "" })
 
@@ -25,7 +27,17 @@ export default function CreateStore() {
         e.preventDefault()
         setSubmitting(true)
         try {
-            const response = await fetch("/api/stores", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(storeInfo) })
+            let logo = ""
+            if (logoFile) {
+                const uploadForm = new FormData()
+                uploadForm.append("file", logoFile)
+                uploadForm.append("purpose", "storefronts")
+                const uploadResponse = await fetch("/api/uploads", { method: "POST", body: uploadForm })
+                const uploadData = await uploadResponse.json()
+                if (!uploadResponse.ok) throw new Error(uploadData.error || "Store logo upload failed.")
+                logo = uploadData.image.url
+            }
+            const response = await fetch("/api/stores", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...storeInfo, ...(logo ? { logo } : {}) }) })
             const data = await response.json()
             if (!response.ok) throw new Error(data.error || "Unable to submit your store.")
             setExistingStore(data.store)
@@ -55,6 +67,10 @@ export default function CreateStore() {
             <form onSubmit={onSubmitHandler} className="max-w-3xl mx-auto flex flex-col items-start gap-3 text-slate-600">
                 <h1 className="text-3xl text-slate-800 font-semibold">Open your KebbiMart store</h1>
                 <p className="max-w-xl text-sm leading-6">Tell us about your business. Your application will be reviewed before your storefront becomes visible to shoppers.</p>
+                <label className="mt-6 block w-full text-sm">Store logo (optional, JPEG/PNG/WebP/AVIF, max 5 MB)
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e => { const file=e.target.files?.[0] || null; setLogoFile(file); setLogoPreview(file ? URL.createObjectURL(file) : "") }} className="mt-2 block w-full text-sm" />
+                    {logoPreview && <img src={logoPreview} alt="Store logo preview" className="mt-3 h-24 w-24 rounded-xl border object-cover" />}
+                </label>
                 <div className="mt-6 w-full grid sm:grid-cols-2 gap-4">
                     <label className="text-sm">Store name<input required maxLength={100} value={storeInfo.name} onChange={e => setStoreInfo({...storeInfo,name:e.target.value})} className="mt-1 w-full border rounded-lg p-3" placeholder="e.g. Musa Gadgets"/></label>
                     <label className="text-sm">Store username<input required minLength={3} maxLength={40} pattern="[A-Za-z0-9-]+" value={storeInfo.username} onChange={e => setStoreInfo({...storeInfo,username:e.target.value.toLowerCase()})} className="mt-1 w-full border rounded-lg p-3" placeholder="e.g. musa-gadgets"/></label>
