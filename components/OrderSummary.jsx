@@ -1,29 +1,44 @@
-const OrderSummary = ({ totalPrice }) => {
-    const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦';
+"use client";
+import { useMemo, useState } from "react";
+import { useDispatch } from "react-redux";
+import { clearCart } from "@/lib/features/cart/cartSlice";
 
-    return (
-        <aside className="w-full max-w-lg lg:max-w-[340px] bg-slate-50 border border-slate-200 text-slate-600 text-sm rounded-xl p-7">
-            <h2 className="text-xl font-semibold text-slate-800">Cart summary</h2>
-            <div className="flex justify-between py-5 mt-3 border-b border-slate-200">
-                <span>Subtotal</span>
-                <span className="font-medium text-slate-800">{currency}{Number(totalPrice).toLocaleString('en-NG')}</span>
-            </div>
-            <div className="flex justify-between py-4">
-                <span>Delivery</span>
-                <span>To be confirmed</span>
-            </div>
-            <div className="flex justify-between py-4 border-t border-slate-200 text-base">
-                <span className="font-medium text-slate-800">Estimated total</span>
-                <span className="font-semibold text-slate-900">{currency}{Number(totalPrice).toLocaleString('en-NG')}</span>
-            </div>
-            <div className="mt-4 rounded-lg bg-amber-50 border border-amber-200 p-4 text-xs leading-5 text-amber-900">
-                Checkout is not available in this marketplace preview yet. Live orders, payment processing and delivery arrangements will be enabled after they are implemented and tested.
-            </div>
-            <button type="button" disabled className="w-full mt-5 bg-slate-300 text-slate-600 py-3 rounded cursor-not-allowed">
-                Checkout coming soon
-            </button>
-        </aside>
-    );
-};
+const initialAddress = { name:"", email:"", street:"", city:"Birnin Kebbi", state:"Kebbi", zip:"", country:"Nigeria", phone:"" };
 
-export default OrderSummary
+export default function OrderSummary({ totalPrice, items = [] }) {
+  const dispatch = useDispatch();
+  const [address,setAddress] = useState(initialAddress);
+  const [paymentMethod,setPaymentMethod] = useState("FLUTTERWAVE");
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || "₦";
+  const deliveryFee = useMemo(() => /kebbi/i.test(address.city) && /kebbi/i.test(address.state) ? 1000 : 2000,[address.city,address.state]);
+  const total = Number(totalPrice) + deliveryFee;
+  const update = e => setAddress(current => ({...current,[e.target.name]:e.target.value}));
+  async function checkout(e) {
+    e.preventDefault(); setBusy(true); setError("");
+    try {
+      if (!items.length) throw new Error("Your cart is empty.");
+      const response = await fetch("/api/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:items.map(item=>({productId:item.id,quantity:item.quantity})),address,paymentMethod})});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Checkout could not be completed.");
+      if (data.paymentLink) { window.location.assign(data.paymentLink); return; }
+      dispatch(clearCart());
+      window.location.assign("/orders?checkout=created");
+    } catch(err) { setError(err.message || "Checkout failed."); setBusy(false); }
+  }
+  return <aside className="w-full max-w-lg lg:max-w-[380px] bg-white border border-slate-200 text-slate-600 text-sm rounded-xl p-6">
+    <h2 className="text-xl font-semibold text-slate-800">Checkout</h2>
+    <div className="flex justify-between py-3 mt-2 border-b"><span>Subtotal</span><strong>{currency}{Number(totalPrice).toLocaleString("en-NG")}</strong></div>
+    <div className="flex justify-between py-3"><span>Delivery</span><strong>{currency}{deliveryFee.toLocaleString("en-NG")}</strong></div>
+    <div className="flex justify-between py-3 border-t text-base"><span className="font-semibold">Total</span><strong>{currency}{total.toLocaleString("en-NG")}</strong></div>
+    <form onSubmit={checkout} className="mt-3 space-y-3">
+      <p className="font-semibold text-slate-800">Delivery address</p>
+      {["name","email","phone","street","city","state","zip"].map(field=><label key={field} className="block capitalize">{field}<input required name={field} type={field==="email"?"email":"text"} value={address[field]} onChange={update} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5"/></label>)}
+      <label className="block">Country<input required name="country" value={address.country} onChange={update} className="mt-1 w-full rounded-lg border border-slate-300 p-2.5"/></label>
+      <label className="block">Payment method<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-3"><option value="FLUTTERWAVE">Pay online (Flutterwave)</option><option value="COD">Cash on delivery</option></select></label>
+      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
+      <button disabled={busy || !items.length} className="w-full rounded-lg bg-[#00502E] py-3 font-semibold text-white disabled:opacity-50">{busy?"Processing...":paymentMethod==="COD"?"Place order":"Continue to secure payment"}</button>
+    </form>
+  </aside>;
+}
