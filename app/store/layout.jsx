@@ -2,6 +2,7 @@ import StoreLayout from "@/components/store/StoreLayout";
 import { redirect } from "next/navigation";
 import { AuthorizationError, requireRole } from "@/lib/auth/authorization";
 
+export const dynamic = "force-dynamic";
 export const metadata = {
     title: "GoCart. - Store Dashboard",
     description: "GoCart. - Store Dashboard",
