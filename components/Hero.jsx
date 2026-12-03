@@ -17,7 +17,7 @@ const Hero = () => {
                         <h1 className='text-3xl sm:text-5xl leading-[1.15] my-5 font-semibold text-slate-800 max-w-xl'>
                             Your community. Your businesses. All in one marketplace.
                         </h1>
-                        <p className='text-slate-600 text-sm sm:text-base max-w-lg leading-7'>
+                        <p className='text-slate-600 text-sm sm:text-base max-w-md leading-7'>
                             Discover products from local shops, independent vendors and growing businesses. Find what you need and support sellers in your community.
                         </p>
                         <div className='flex flex-wrap gap-3 mt-7'>
@@ -25,7 +25,17 @@ const Hero = () => {
                             <Link href="/create-store" className='inline-flex items-center gap-2 bg-white text-slate-800 text-sm py-3 px-6 rounded-full hover:bg-slate-50 transition'><Store size={17} /> Become a seller</Link>
                         </div>
                     </div>
-                    <Image className='sm:absolute bottom-0 right-0 md:right-5 w-full sm:max-w-xs opacity-90' src={assets.hero_model_img} alt="Marketplace shopping inspiration" />
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -bottom-10 right-2 z-0 h-[26rem] w-[22rem] rounded-full blur-3xl"
+                        style={{ background: "radial-gradient(ellipse at center, rgba(70, 190, 126, 0.28) 0%, rgba(200, 255, 218, 0.15) 48%, rgba(200, 255, 218, 0) 76%)" }}
+                    />
+                    <Image
+                        className="sm:absolute bottom-0 right-0 md:right-5 w-full sm:max-w-xs opacity-95"
+                        style={{ filter: "drop-shadow(0 18px 24px rgba(22, 101, 52, 0.18))" }}
+                        src={assets.hero_model_img}
+                        alt="Marketplace shopping inspiration"
+                    />
                 </div>
                 <div className='flex flex-col md:flex-row xl:flex-col gap-5 w-full xl:max-w-sm text-sm text-slate-600'>
                     <Link href="/shop" className='flex-1 flex items-center justify-between w-full bg-orange-100 rounded-3xl p-6 px-8 group'>
