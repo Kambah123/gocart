@@ -12,7 +12,7 @@ export default function OrderSummary({ totalPrice, items = [] }) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || "₦";
-  const deliveryFee = useMemo(() => /kebbi/i.test(address.city) && /kebbi/i.test(address.state) ? 1000 : 2000,[address.city,address.state]);
+  const deliveryFee = useMemo(() => /birnin\\s+kebbi/i.test(address.city) && /kebbi/i.test(address.state) ? 1000 : 2000,[address.city,address.state]);
   const total = Number(totalPrice) + deliveryFee;
   const update = e => setAddress(current => ({...current,[e.target.name]:e.target.value}));
   async function checkout(e) {
