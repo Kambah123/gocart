@@ -7,6 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const PURPOSES = new Set(["products", "storefronts", "categories", "profiles"]);
 
 export async function POST(request) {
     try {
@@ -18,21 +19,17 @@ export async function POST(request) {
 
         const form = await request.formData();
         const file = form.get("file");
-        const purpose = form.get("purpose") || "products";
-        if (!(file instanceof File)) {
-            return NextResponse.json({ error: "A file field is required." }, { status: 400 });
-        }
+        const purpose = String(form.get("purpose") || "products");
+        if (!(file instanceof File)) return NextResponse.json({ error: "Choose an image file first." }, { status: 400 });
+        if (!PURPOSES.has(purpose)) return NextResponse.json({ error: "Unsupported image type." }, { status: 400 });
 
-        // Uploads for products/storefronts are restricted to an approved seller.
-        // Admins may upload marketplace assets for moderation.
-        if (purpose === "products") {
-            if (user.role !== "ADMIN") {
-                const store = await prisma.store.findUnique({ where: { userId: user.id }, select: { isActive: true, status: true } });
-                if (!store || !store.isActive || store.status !== "approved") {
-                    return NextResponse.json({ error: "Your seller account must be approved before uploading marketplace images." }, { status: 403 });
-                }
+        if (purpose === "products" && user.role !== "ADMIN") {
+            const store = await prisma.store.findUnique({ where: { userId: user.id }, select: { status: true } });
+            if (!store || ["rejected", "suspended"].includes(store.status)) {
+                return NextResponse.json({ error: "Submit a seller application before uploading product images." }, { status: 403 });
             }
-        } else if (purpose === "categories" && user.role !== "ADMIN") {
+        }
+        if (purpose === "categories" && user.role !== "ADMIN") {
             return NextResponse.json({ error: "Only administrators can upload category images." }, { status: 403 });
         }
 
@@ -46,11 +43,10 @@ export async function POST(request) {
         if (error instanceof TypeError || error instanceof RangeError) {
             return NextResponse.json({ error: error.message }, { status: 400 });
         }
-        // Keep provider diagnostics in server logs, never expose private details to clients.
         console.error("ImageKit upload failed:", error instanceof Error ? error.message : String(error));
         const configured = Boolean(process.env.IMAGEKIT_PRIVATE_KEY && process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY && process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT);
         return NextResponse.json({
-            error: configured ? "ImageKit could not store this image. Please retry." : "Image uploads are not configured yet. Contact the marketplace administrator."
+            error: configured ? "ImageKit rejected the upload. Check the file and try again." : "Image uploads are not configured. Check the ImageKit environment variables in the deployment settings."
         }, { status: configured ? 502 : 503 });
     }
 }
