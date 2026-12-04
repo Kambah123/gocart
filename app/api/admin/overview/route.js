@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { AuthorizationError, requireRole } from "@/lib/auth/authorization";
+import { summarizeCommission } from "@/lib/monetization/commission.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,17 +15,14 @@ export async function GET() {
             prisma.store.count({ where: { isActive: true, status: "approved" } }),
             prisma.order.findMany({ select: { total: true, deliveryFee: true, isPaid: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
         ]);
-        const paid = allOrders.filter(order => order.isPaid);
+        const money = summarizeCommission(allOrders);
         return NextResponse.json({
             products,
             orders,
             stores,
-            paidOrders: paid.length,
-            unpaidOrders: allOrders.length - paid.length,
-            // Product revenue is money collected for goods; delivery fees are marketplace income.
-            revenue: paid.reduce((sum, order) => sum + order.total - order.deliveryFee, 0),
-            deliveryFees: paid.reduce((sum, order) => sum + order.deliveryFee, 0),
-            unpaidValue: allOrders.filter(order => !order.isPaid).reduce((sum, order) => sum + order.total, 0),
+            ...money,
+            // Keep the original field name for older dashboard consumers.
+            revenue: money.grossProductRevenue,
             allOrders,
         });
     } catch (error) {

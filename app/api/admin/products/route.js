@@ -12,11 +12,13 @@ export async function GET(request) {
         const { searchParams } = new URL(request.url);
         const search = (searchParams.get("search") || "").trim().slice(0, 100);
         const visibility = searchParams.get("visibility");
+        const featuredOnly = ["1", "true", "yes"].includes((searchParams.get("featured") || "").toLowerCase());
         const limit = Math.min(Math.max(Number(searchParams.get("limit") || 100) || 100, 1), 200);
 
         const products = await prisma.product.findMany({
             where: {
                 ...(visibility === "hidden" ? { inStock: false } : visibility === "live" ? { inStock: true } : {}),
+                ...(featuredOnly ? { isFeatured: true } : {}),
                 ...(search
                     ? {
                         OR: [
@@ -30,7 +32,7 @@ export async function GET(request) {
                 store: { select: { name: true, username: true, status: true, isActive: true } },
                 _count: { select: { orderItems: true, rating: true } },
             },
-            orderBy: { createdAt: "desc" },
+            orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
             take: limit,
         });
 

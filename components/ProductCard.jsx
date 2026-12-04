@@ -1,5 +1,5 @@
 'use client'
-import { StarIcon } from 'lucide-react'
+import { SparklesIcon, StarIcon } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
@@ -13,8 +13,9 @@ const ProductCard = ({ product }) => {
     return (
         <div className='group max-xl:mx-auto'>
             <Link href={`/product/${product.id}`}>
-                <div className='bg-[#F5F5F5] h-40 sm:w-60 sm:h-68 rounded-lg flex items-center justify-center'>
+                <div className='relative bg-[#F5F5F5] h-40 sm:w-60 sm:h-68 rounded-lg flex items-center justify-center'>
                     <Image width={500} height={500} className='max-h-30 sm:max-h-40 w-auto group-hover:scale-115 transition duration-300' src={product.images[0]} alt={product.name} />
+                    {product.isFeatured && <span className='absolute left-2 top-2 flex items-center gap-1 rounded-full bg-[#00502E] px-2 py-1 text-[10px] font-medium text-white'><SparklesIcon size={11} /> Featured</span>}
                 </div>
                 <div className='flex justify-between gap-3 text-sm text-slate-800 pt-2 max-w-60'>
                     <div>

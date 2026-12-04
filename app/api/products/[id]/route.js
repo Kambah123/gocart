@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
-import { AuthorizationError, requireOwnedStore } from "@/lib/auth/authorization";
+import { AuthorizationError, requireOwnedStore, requireRole } from "@/lib/auth/authorization";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +28,12 @@ export async function PATCH(request, { params }) {
         if ("inStock" in body) {
             if (typeof body.inStock !== "boolean") return NextResponse.json({ error: "A valid stock status is required." }, { status: 400 });
             data.inStock = body.inStock;
+        }
+        if ("isFeatured" in body) {
+            // Vendors cannot buy placement through the normal product form.
+            await requireRole("ADMIN");
+            if (typeof body.isFeatured !== "boolean") return NextResponse.json({ error: "A valid featured flag is required." }, { status: 400 });
+            data.isFeatured = body.isFeatured;
         }
         if ("name" in body) {
             const name = cleanText(body.name, 120);

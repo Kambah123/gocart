@@ -1,13 +1,13 @@
 # KebbiMart — Nigerian multi-vendor marketplace
 
-This repository adapts the GoCart Next.js marketplace starter into KebbiMart, a multi-vendor marketplace for Kebbi State, Nigeria. It retains the existing Next.js, Redux, Clerk, Prisma and Neon architecture while replacing demo storefront and seller flows with database-backed marketplace APIs. Delivery management, live checkout and payment processing remain out of scope until separately implemented and tested.
+This repository adapts the GoCart Next.js marketplace starter into KebbiMart, a multi-vendor marketplace for Kebbi State, Nigeria. It retains the existing Next.js, Redux, Prisma and Neon architecture and uses Neon Auth while replacing demo storefront and seller flows with database-backed marketplace APIs. Delivery management, live checkout and payment processing remain out of scope until separately implemented and tested.
 
 ## Existing application and stack
 
-- Next.js 15 App Router (currently pinned to the maintained security release 15.5.29), React 19, and Tailwind CSS 4
+- Next.js 16 App Router (currently pinned to 16.5.0), React 19, and Tailwind CSS 4
 - Redux Toolkit, Recharts, Lucide React, and react-hot-toast
 - Prisma 6 with Neon PostgreSQL adapter
-- Clerk for authentication and verified user webhooks
+- Neon Auth for authentication (no webhook required)
 - Inngest for asynchronous background workflows
 - ImageKit for marketplace image storage and delivery
 - npm as the package manager
@@ -52,7 +52,7 @@ npm run prisma:generate
 npm run prisma:validate
 ```
 
-This repository initially had no migration history. The migration directory now records the original GoCart schema in `20261201000000_initial_gocart_schema`, followed by the additive role migration at `20261202100000_add_user_role_and_clerk_soft_delete` (`UserRole` defaults to `CUSTOMER`; `clerkDeletedAt` preserves order history). For a new, empty development database, configure URLs and run:
+This repository initially had no migration history. The migration directory now records the original GoCart schema in `20261201000000_initial_gocart_schema`, the additive role migration at `20261202100000_add_user_role_and_clerk_soft_delete` (`UserRole` defaults to `CUSTOMER`; `clerkDeletedAt` preserves order history), the Flutterwave/delivery migration at `20261203120000_flutterwave_delivery`, and the P2 featured-store/product migration at `20261204100000_p2_monetization`. For a new, empty development database, configure URLs and run:
 
 ```bash
 npm run prisma:migrate
@@ -69,6 +69,12 @@ Do not mark a migration applied unless the live schema has been inspected and ve
 
 The Prisma singleton connects only when application code accesses it. The KebbiMart Neon production and development branches are configured in Vercel with separate pooled and direct connection URLs; verify runtime connectivity with a deployed health check before launch.
 
+## Marketplace money and visibility
+
+Set `COMMISSION_RATE_PERCENT` in each environment (default `10`). Commission is calculated only on **paid product revenue**, never on delivery fees. Delivery fees remain separate KebbiMart income. The admin dashboard shows gross product revenue, commission, vendor net payouts, and delivery fees; `/admin/commissions` provides a per-store and per-order ledger derived from paid orders. Vendor dashboards show gross sales, commission, and net earnings.
+
+Featured placement is admin-controlled. `isFeatured` on `Product` and `Store` is added by the P2 migration. Admin can toggle it from Product listings and Live stores. Public catalogs sort featured products/stores first, and `/api/stores?featured=1` returns active featured stores for the shop page banner. Vendors cannot set `isFeatured` themselves through the product API.
+
 ## Inngest
 
 The Next.js handler is `/api/inngest`, and functions live under `inngest/functions/`. The `gocart/setup.ping` event is a no-side-effect discovery/smoke-test function. Inngest retries and durable steps make its execution safe to retry.
@@ -82,29 +88,29 @@ Set the public key, private key, and URL endpoint in server/deployment environme
 ## Testing and checks
 
 ```bash
-npm test                 # unit tests (order status rules, delivery pricing)
+npm test                 # unit tests (order status, delivery pricing, commission math)
 npm run lint             # ESLint 9 flat config (eslint.config.mjs)
 npm run prisma:generate
 npm run prisma:validate
 npm run build
 ```
 
-Set real service keys only in ignored local/deployment environment files. Neon connectivity, Clerk sign-in/webhook delivery, Inngest discovery/execution with a running dev/hosted server, and ImageKit upload require credentials/service dashboards and must be tested separately. This setup does not migrate production data or deploy the app.
+Set real service keys only in ignored local/deployment environment files. Neon connectivity, Neon Auth sign-in, Inngest discovery/execution with a running dev/hosted server, and ImageKit upload require credentials/service dashboards and must be tested separately. This setup does not migrate production data or deploy the app.
 
 ## Production preparation
 
 - Configure environment variables separately for development, preview, and production.
-- Confirm Clerk production keys, webhook URL/secret, authorized redirect URLs, and webhook retry logs.
+- Confirm Neon Auth base URL, cookie secret, and authorized redirect URLs.
 - Review and baseline the existing production Neon schema before applying additive migrations; configure backup/PITR policy.
 - Configure Inngest production endpoint and keys, then test retries, failure visibility, and event delivery.
 - Configure ImageKit account restrictions and check upload costs/retention.
-- Configure Clerk and ImageKit keys, bootstrap the first trusted ADMIN account, and test seller applications, approvals, image uploads and catalog publishing. Implement and test a payment-backed checkout before enabling operational orders.
+- Configure Neon Auth and ImageKit keys, bootstrap the first trusted ADMIN account, and test seller applications, approvals, image uploads and catalog publishing. Implement and test a payment-backed checkout before enabling operational orders.
 - Review security headers, rate limiting, logging/alerting, privacy retention, and Nigerian consumer/payment obligations.
 - Do not publish/deploy until the owner explicitly approves.
 
 ### Vercel security-block troubleshooting
 
-Vercel blocks new deployments when the resolved Next.js version is vulnerable to CVE-2025-66478. Keep `next` and `eslint-config-next` updated together; this branch uses Next.js `15.5.29`, the maintained Next.js 15 security release. If Vercel reports a successful build followed by a vulnerable-version block, check the exact branch and commit in the deployment log and inspect the resolved dependency from that commit. Check the exact branch and commit in the deployment log before assuming a code change is live. Do not set `DANGEROUSLY_DEPLOY_VULNERABLE_CVE_2025_66478` to bypass the protection.
+Vercel blocks new deployments when the resolved Next.js version is vulnerable to CVE-2025-66478. Keep `next` and `eslint-config-next` updated together; this branch uses Next.js `16.5.0`, a maintained Next.js security release. If Vercel reports a successful build followed by a vulnerable-version block, check the exact branch and commit in the deployment log and inspect the resolved dependency from that commit. Check the exact branch and commit in the deployment log before assuming a code change is live. Do not set `DANGEROUSLY_DEPLOY_VULNERABLE_CVE_2025_66478` to bypass the protection.
 
 ## Future marketplace schema direction
 

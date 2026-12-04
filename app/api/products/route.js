@@ -10,6 +10,7 @@ export async function GET(request) {
         const { searchParams } = new URL(request.url);
         const search = (searchParams.get("search") || "").trim().slice(0, 100);
         const category = (searchParams.get("category") || "").trim().slice(0, 80);
+        const featuredOnly = ["1", "true", "yes"].includes((searchParams.get("featured") || "").toLowerCase());
         const requestedLimit = Number(searchParams.get("limit"));
         const take = Number.isFinite(requestedLimit) ? Math.min(Math.max(Math.trunc(requestedLimit), 1), 100) : 48;
         // Explicit id lookup, used by the cart and product page so they are not
@@ -22,11 +23,12 @@ export async function GET(request) {
                 : {
                     inStock: true,
                     store: { isActive: true, status: "approved" },
+                    ...(featuredOnly ? { isFeatured: true } : {}),
                     ...(category ? { category } : {}),
                     ...(search ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { description: { contains: search, mode: "insensitive" } }] } : {}),
                 },
             include: { rating: { select: { rating: true } }, store: { select: { name: true, username: true } } },
-            orderBy: { createdAt: "desc" },
+            orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
             take: ids.length ? ids.length : take,
         });
         return NextResponse.json({ products });

@@ -1,7 +1,8 @@
 'use client'
 import { Suspense, useEffect, useState } from "react"
 import ProductCard from "@/components/ProductCard"
-import { MoveLeftIcon, SearchIcon } from "lucide-react"
+import { MoveLeftIcon, SearchIcon, SparklesIcon } from "lucide-react"
+import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { PRODUCT_CATEGORIES } from "@/lib/catalog/categories"
 
@@ -15,12 +16,22 @@ function ShopContent() {
     const [search, setSearch] = useState(urlSearch)
     const [category, setCategory] = useState(urlCategory)
     const [products, setProducts] = useState([])
+    const [featuredStores, setFeaturedStores] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")
 
     // Keep the input in sync when the navbar search changes the URL.
     useEffect(() => { setSearch(urlSearch) }, [urlSearch])
     useEffect(() => { setCategory(urlCategory) }, [urlCategory])
+
+    useEffect(() => {
+        let active = true
+        fetch("/api/stores?featured=1", { cache: "no-store" })
+            .then(response => response.json())
+            .then(data => { if (active) setFeaturedStores(data.stores || []) })
+            .catch(() => { if (active) setFeaturedStores([]) })
+        return () => { active = false }
+    }, [])
 
     // Search runs on the server, so it covers the whole catalogue rather than
     // only the products already loaded in the browser.
@@ -63,6 +74,15 @@ function ShopContent() {
                 <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search the marketplace" className="w-full bg-transparent outline-none placeholder-slate-500" aria-label="Search products" />
             </label>
         </div>
+
+        {featuredStores.length > 0 && <div className="mb-6 rounded-lg border border-emerald-100 bg-emerald-50/60 p-4">
+            <p className="mb-3 flex items-center gap-1 text-sm font-medium text-emerald-800"><SparklesIcon size={15} /> Featured local stores</p>
+            <div className="flex flex-wrap gap-2">{featuredStores.map(store => (
+                <Link key={store.id} href={`/shop/${store.username}`} className="rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-[#00502E] hover:text-[#00502E]">
+                    {store.name} <span className="text-xs text-slate-400">@{store.username}</span>
+                </Link>
+            ))}</div>
+        </div>}
 
         <div className="mb-6 flex flex-wrap gap-2 text-sm">
             <button onClick={() => setCategory("")} className={`rounded-full border px-3 py-1.5 ${category === "" ? "border-[#00502E] bg-emerald-50 text-[#00502E]" : "border-slate-200 text-slate-600"}`}>All categories</button>

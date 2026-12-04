@@ -1,6 +1,6 @@
 'use client'
 import Image from "next/image"
-import { MapPin, Mail, Phone } from "lucide-react"
+import { MapPin, Mail, Phone, SparklesIcon } from "lucide-react"
 
 const StoreInfo = ({store}) => {
     return (
@@ -9,6 +9,7 @@ const StoreInfo = ({store}) => {
             <div className="flex flex-col sm:flex-row gap-3 items-center">
                 <h3 className="text-xl font-semibold text-slate-800"> {store.name} </h3>
                 <span className="text-sm">@{store.username}</span>
+                {store.isFeatured && <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700"><SparklesIcon size={12} /> Featured</span>}
 
                 {/* Status Badge */}
                 <span

@@ -36,11 +36,27 @@ export async function POST(request) {
 
 export async function GET(request) {
     try {
-        const username = new URL(request.url).searchParams.get("username");
-        if (!username) return NextResponse.json({ error: "A store username is required." }, { status: 400 });
+        const params = new URL(request.url).searchParams;
+        const username = params.get("username");
+        const featuredOnly = ["1", "true", "yes"].includes((params.get("featured") || "").toLowerCase());
+        if (!username) {
+            const stores = await prisma.store.findMany({
+                where: { isActive: true, status: "approved", ...(featuredOnly ? { isFeatured: true } : {}) },
+                select: { id: true, name: true, username: true, logo: true, description: true, isFeatured: true },
+                orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+                take: 12,
+            });
+            return NextResponse.json({ stores });
+        }
         const store = await prisma.store.findFirst({
             where: { username: username.toLowerCase(), isActive: true, status: "approved" },
-            include: { Product: { where: { inStock: true }, include: { rating: true }, orderBy: { createdAt: "desc" } } },
+            include: {
+                Product: {
+                    where: { inStock: true },
+                    include: { rating: true },
+                    orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+                },
+            },
         });
         if (!store) return NextResponse.json({ error: "Store not found." }, { status: 404 });
         return NextResponse.json({ store });
