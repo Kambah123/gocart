@@ -9,6 +9,18 @@ export const dynamic = "force-dynamic";
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const PURPOSES = new Set(["products", "storefronts", "categories", "profiles"]);
 
+function describeUploadError(error) {
+    if (error instanceof Error && error.message) return error.message;
+    if (error && typeof error === "object") {
+        const message = error.message
+            || error?.response?.data?.message
+            || error?.response?.data?.error
+            || error?.help;
+        if (message) return String(message);
+    }
+    return String(error);
+}
+
 export async function POST(request) {
     try {
         const user = await requireUser();
@@ -43,10 +55,17 @@ export async function POST(request) {
         if (error instanceof TypeError || error instanceof RangeError) {
             return NextResponse.json({ error: error.message }, { status: 400 });
         }
-        console.error("ImageKit upload failed:", error instanceof Error ? error.message : String(error));
+        const detail = describeUploadError(error);
+        console.error("ImageKit upload failed:", detail);
         const configured = Boolean(process.env.IMAGEKIT_PRIVATE_KEY && process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY && process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT);
+        if (!configured) {
+            return NextResponse.json({ error: "Image uploads are not configured. Check the ImageKit environment variables in the deployment settings." }, { status: 503 });
+        }
+        const authFailure = /authenticat|unauthoriz|invalid.*key|private key/i.test(detail);
         return NextResponse.json({
-            error: configured ? "ImageKit rejected the upload. Check the file and try again." : "Image uploads are not configured. Check the ImageKit environment variables in the deployment settings."
-        }, { status: configured ? 502 : 503 });
+            error: authFailure
+                ? "ImageKit credentials are invalid. Check the IMAGEKIT_* variables in the deployment settings."
+                : `ImageKit rejected the upload: ${detail}`
+        }, { status: 502 });
     }
 }
