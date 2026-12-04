@@ -18,8 +18,14 @@ export default function SignInPage() {
       const session=await authClient.getSession();
       if(session?.error) throw new Error(session.error.message || "Could not verify your session.");
       if(!session?.data?.user) throw new Error("The login request succeeded but no active session was found. Please try again.");
+      const roleResponse = await fetch("/api/me/role", { cache: "no-store" });
+      const roleData = await roleResponse.json().catch(() => ({}));
+      if (!roleResponse.ok) {
+        throw new Error(roleData.error || "Your session was created, but your account could not be verified. Please try again.");
+      }
       window.dispatchEvent(new Event("kebbimart:auth-changed"));
-      router.replace("/"); router.refresh();
+      router.replace(roleData.role === "ADMIN" ? "/admin" : "/");
+      router.refresh();
     } catch(err) { setError(err?.message || "Unable to sign in. Please try again."); }
     finally { setPending(false); }
   }
