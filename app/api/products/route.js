@@ -10,17 +10,24 @@ export async function GET(request) {
         const { searchParams } = new URL(request.url);
         const search = (searchParams.get("search") || "").trim().slice(0, 100);
         const category = (searchParams.get("category") || "").trim().slice(0, 80);
-        const take = Math.min(Math.max(Number(searchParams.get("limit") || 48), 1), 100);
+        const requestedLimit = Number(searchParams.get("limit"));
+        const take = Number.isFinite(requestedLimit) ? Math.min(Math.max(Math.trunc(requestedLimit), 1), 100) : 48;
+        // Explicit id lookup, used by the cart and product page so they are not
+        // limited to the most recent page of the catalogue.
+        const ids = [...new Set((searchParams.get("ids") || "").split(",").map(value => value.trim()).filter(Boolean))].slice(0, 100);
+
         const products = await prisma.product.findMany({
-            where: {
-                inStock: true,
-                store: { isActive: true, status: "approved" },
-                ...(category ? { category } : {}),
-                ...(search ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { description: { contains: search, mode: "insensitive" } }] } : {}),
-            },
+            where: ids.length
+                ? { id: { in: ids }, store: { isActive: true, status: "approved" } }
+                : {
+                    inStock: true,
+                    store: { isActive: true, status: "approved" },
+                    ...(category ? { category } : {}),
+                    ...(search ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { description: { contains: search, mode: "insensitive" } }] } : {}),
+                },
             include: { rating: { select: { rating: true } }, store: { select: { name: true, username: true } } },
             orderBy: { createdAt: "desc" },
-            take,
+            take: ids.length ? ids.length : take,
         });
         return NextResponse.json({ products });
     } catch (error) {
@@ -46,7 +53,7 @@ export async function POST(request) {
         const product = await prisma.product.create({ data: { name, description, category, images, mrp, price, storeId } });
         return NextResponse.json({ product }, { status: 201 });
     } catch (error) {
-        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message.includes("required") ? 401 : 403 });
+        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.status ?? 403 });
         console.error("Product creation failed", error instanceof Error ? error.message : "unknown");
         return NextResponse.json({ error: "Unable to create product." }, { status: 500 });
     }

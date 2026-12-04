@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { clearCart } from "@/lib/features/cart/cartSlice";
+import { getDeliveryFee } from "@/lib/delivery/pricing.mjs";
 
 const initialAddress = { name:"", email:"", street:"", city:"Birnin Kebbi", state:"Kebbi", zip:"", country:"Nigeria", phone:"" };
 
@@ -12,7 +13,8 @@ export default function OrderSummary({ totalPrice, items = [] }) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || "₦";
-  const deliveryFee = useMemo(() => /birnin\\s+kebbi/i.test(address.city) && /kebbi/i.test(address.state) ? 1000 : 2000,[address.city,address.state]);
+  // Same rule the checkout API applies, so the displayed total always matches the charge.
+  const deliveryFee = useMemo(() => getDeliveryFee(address.city, address.state), [address.city, address.state]);
   const total = Number(totalPrice) + deliveryFee;
   const update = e => setAddress(current => ({...current,[e.target.name]:e.target.value}));
   async function checkout(e) {

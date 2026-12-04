@@ -37,7 +37,7 @@ export async function POST(request) {
         return NextResponse.json({ image }, { status: 201 });
     } catch (error) {
         if (error instanceof AuthorizationError) {
-            const status = error.message === "Authentication required." ? 401 : 403;
+            const status = error.status ?? 403;
             return NextResponse.json({ error: error.message }, { status });
         }
         if (error instanceof TypeError || error instanceof RangeError) {

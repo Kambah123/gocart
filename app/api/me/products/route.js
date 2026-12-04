@@ -13,7 +13,7 @@ export async function GET() {
         const products = await prisma.product.findMany({ where: { storeId: store.id }, include: { rating: true }, orderBy: { createdAt: "desc" } });
         return NextResponse.json({ products, store });
     } catch (error) {
-        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message.includes("required") ? 401 : 403 });
+        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.status ?? 403 });
         return NextResponse.json({ error: "Unable to load your products." }, { status: 500 });
     }
 }

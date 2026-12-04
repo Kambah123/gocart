@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { Provider, useDispatch } from 'react-redux'
 import { makeStore } from '../lib/store'
 import { setProduct } from '@/lib/features/product/productSlice'
@@ -24,7 +24,7 @@ function MarketplaceDataLoader() {
 }
 
 export default function StoreProvider({ children }) {
-  const storeRef = useRef(undefined)
-  if (!storeRef.current) storeRef.current = makeStore()
-  return <Provider store={storeRef.current}><MarketplaceDataLoader />{children}</Provider>
+  // Lazy initialiser: created once per client, without reading a ref during render.
+  const [store] = useState(() => makeStore())
+  return <Provider store={store}><MarketplaceDataLoader />{children}</Provider>
 }

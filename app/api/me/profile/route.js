@@ -13,7 +13,7 @@ export async function GET() {
         });
     } catch (error) {
         if (error instanceof AuthorizationError) {
-            const status = error.message.includes("required") ? 401 : 403;
+            const status = error.status ?? 403;
             return NextResponse.json({ error: error.message }, { status });
         }
         return NextResponse.json({ error: "Unable to load your profile." }, { status: 500 });
@@ -39,7 +39,7 @@ export async function PATCH(request) {
         const updated = await prisma.user.update({ where: { id: user.id }, data: { image } });
         return NextResponse.json({ user: { id: updated.id, name: updated.name, email: updated.email, image: updated.image, role: updated.role } });
     } catch (error) {
-        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message.includes("required") ? 401 : 403 });
+        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.status ?? 403 });
         console.error("Profile image update failed:", error instanceof Error ? error.message : String(error));
         return NextResponse.json({ error: "Unable to update your profile picture." }, { status: 500 });
     }

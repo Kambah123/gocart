@@ -1,10 +1,25 @@
 'use client'
 import Image from "next/image";
-import { DotIcon } from "lucide-react";
 import { useSelector } from "react-redux";
 import Rating from "./Rating";
 import { useState } from "react";
 import RatingModal from "./RatingModal";
+import { ORDER_STATUSES, statusLabel, statusProgress } from "@/lib/orders/status";
+
+const OrderStatus = ({ order }) => {
+    const progress = statusProgress(order.status);
+    return (
+        <div className="text-sm">
+            <p className="font-medium text-slate-700">{statusLabel(order.status)}</p>
+            <div className="mt-2 flex gap-1" aria-label={`Fulfilment step ${progress + 1} of ${ORDER_STATUSES.length}`}>
+                {ORDER_STATUSES.map((step, index) => (
+                    <span key={step} className={`h-1.5 w-6 rounded-full ${index <= progress ? 'bg-[#00502E]' : 'bg-slate-200'}`} />
+                ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">{order.isPaid ? 'Paid' : order.paymentMethod === 'COD' ? 'Pay on delivery' : 'Awaiting payment'}</p>
+        </div>
+    );
+};
 
 const OrderItem = ({ order }) => {
 
@@ -45,7 +60,10 @@ const OrderItem = ({ order }) => {
                     </div>
                 </td>
 
-                <td className="text-center max-md:hidden">{currency}{order.total}</td>
+                <td className="text-center max-md:hidden">
+                    <p>{currency}{Number(order.total).toLocaleString('en-NG')}</p>
+                    {Number(order.deliveryFee) > 0 && <p className="mt-1 text-xs text-slate-500">incl. {currency}{Number(order.deliveryFee).toLocaleString('en-NG')} delivery</p>}
+                </td>
 
                 <td className="text-left max-md:hidden">
                     <p>{order.address.name}, {order.address.street},</p>
@@ -54,17 +72,7 @@ const OrderItem = ({ order }) => {
                 </td>
 
                 <td className="text-left space-y-2 text-sm max-md:hidden">
-                    <div
-                        className={`flex items-center justify-center gap-1 rounded-full p-1 ${order.status === 'confirmed'
-                            ? 'text-yellow-500 bg-yellow-100'
-                            : order.status === 'delivered'
-                                ? 'text-green-500 bg-green-100'
-                                : 'text-slate-500 bg-slate-100'
-                            }`}
-                    >
-                        <DotIcon size={10} className="scale-250" />
-                        {order.status.split('_').join(' ').toLowerCase()}
-                    </div>
+                    <OrderStatus order={order} />
                 </td>
             </tr>
             {/* Mobile */}
@@ -75,9 +83,9 @@ const OrderItem = ({ order }) => {
                     <p>{order.address.phone}</p>
                     <br />
                     <div className="flex items-center">
-                        <span className='text-center mx-auto px-6 py-1.5 rounded bg-green-100 text-green-700' >
-                            {order.status.replace(/_/g, ' ').toLowerCase()}
-                        </span>
+                        <div className='mx-auto rounded bg-slate-50 px-6 py-2'>
+                            <OrderStatus order={order} />
+                        </div>
                     </div>
                 </td>
             </tr>

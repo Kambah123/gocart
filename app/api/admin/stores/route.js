@@ -16,7 +16,7 @@ export async function GET(request) {
         });
         return NextResponse.json({ stores });
     } catch (error) {
-        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message.includes("required") ? 401 : 403 });
+        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.status ?? 403 });
         return NextResponse.json({ error: "Unable to load stores." }, { status: 500 });
     }
 }
@@ -34,7 +34,7 @@ export async function PATCH(request) {
         }
         return NextResponse.json({ store });
     } catch (error) {
-        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message.includes("required") ? 401 : 403 });
+        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.status ?? 403 });
         return NextResponse.json({ error: "Unable to update store status." }, { status: 500 });
     }
 }

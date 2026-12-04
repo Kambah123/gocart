@@ -2,8 +2,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "react-hot-toast"
-
-const categories = ["Phones & Electronics","Fashion & Clothing","Groceries & Food","Beauty & Personal Care","Home & Kitchen","Shoes & Accessories","Agriculture","Books & Stationery","Other"]
+import { PRODUCT_CATEGORIES as categories } from "@/lib/catalog/categories"
 
 export default function StoreAddProduct() {
     const router = useRouter()

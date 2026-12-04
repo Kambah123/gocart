@@ -24,10 +24,11 @@ export async function POST(request) {
         const store = await prisma.store.create({
             data: { userId: user.id, name, username, description, email, contact, address, logo, status: "pending", isActive: false },
         });
-        await prisma.user.update({ where: { id: user.id }, data: { role: "VENDOR" } });
+        // The seller role is granted only when an administrator approves the
+        // store (app/api/admin/stores). Applying must never promote the account.
         return NextResponse.json({ store, message: "Your store application has been submitted for review." }, { status: 201 });
     } catch (error) {
-        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.message.includes("required") ? 401 : 403 });
+        if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.status ?? 403 });
         console.error("Store application failed", error instanceof Error ? error.message : "unknown");
         return NextResponse.json({ error: "Unable to submit your store application." }, { status: 500 });
     }

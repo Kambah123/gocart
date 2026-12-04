@@ -23,23 +23,25 @@ git clone https://github.com/Kambah123/gocart.git
 cd gocart
 npm install
 cp .env.example .env.local
+cp .env.example .env      # Prisma CLI reads .env, not .env.local
 ```
 
-Replace the placeholders in `.env.local` with your service values. Do not commit `.env.local` or any secret. Public product browsing and non-auth-dependent screens can be inspected without credentials; protected routes intentionally fail closed until Clerk is configured.
+Replace the placeholders in **both** files with your service values. Next.js loads `.env.local`; the Prisma CLI (migrate/validate/studio) only reads `.env`, so keeping the two in sync avoids `P1012 Environment variable not found`. Do not commit either file. Public product browsing works without credentials; protected routes intentionally fail closed until Neon Auth is configured.
 
 ```bash
 npm run dev
 # http://localhost:3000
 ```
 
-## Clerk
+## Neon Auth
 
-1. Create a Clerk application and copy its publishable and secret keys into `.env.local`.
-2. Configure the sign-in and sign-up paths as `/sign-in` and `/sign-up` (or set the optional route URL variables).
-3. Add a Clerk webhook endpoint at `https://YOUR_HOST/api/webhooks/clerk`, subscribe to `user.created`, `user.updated`, and `user.deleted`, and set its signing secret as `CLERK_WEBHOOK_SECRET`.
-4. Verify webhook deliveries in Clerk before allowing customer accounts to depend on synchronization.
+Authentication is provided by [Neon Auth](https://neon.tech/docs/guides/neon-auth) (a managed, Better Auth-compatible service), not Clerk. The older Clerk variables still present in some deployments are unused.
 
-Clerk user IDs are the `User.id` primary keys. Webhooks upsert profile fields and never accept a role from Clerk metadata or a browser request. New records receive `CUSTOMER`. Deleted Clerk users are soft-marked in the application database to preserve order history. `requireUser` and `requireRole` are server-side authorization helpers. Middleware requires authentication for `/orders`, `/create-store`, `/store`, and `/admin`; server layouts additionally require a database role for vendor/admin dashboards. Promotion to `VENDOR` or `ADMIN` must happen through trusted, audited server/database administration—never client metadata or public self-service input. Seller applications create a pending store record and request vendor access. The admin store-review API and approval pages can approve, reject or suspend stores. Only approved active stores can publish products or appear in the public catalog.
+1. Enable Neon Auth on your Neon project branch and copy its base URL (for example `https://ep-xxx.neonauth.<region>.aws.neon.tech/neondb/auth`) into `NEON_AUTH_BASE_URL`.
+2. Set `NEON_AUTH_COOKIE_SECRET` to a random value of **at least 32 characters** (`openssl rand -hex 32`). The server refuses shorter values.
+3. No webhook is required: the app resolves the session on the server via `auth.getSession()` and upserts the user row on first authenticated request (`lib/auth/authorization.js`).
+
+Neon Auth user IDs are the `User.id` primary keys; new records receive `CUSTOMER`. `requireUser` and `requireRole` are server-side authorization helpers, and `proxy.js` requires authentication for `/orders`, `/create-store`, `/store`, and `/admin`. Server layouts additionally require a database role for the vendor/admin dashboards. **Applying to sell does not grant the seller role** — only an administrator approving the store does (`app/api/admin/stores`), and promotion to `ADMIN` must happen through trusted server/database administration. Only approved, active stores can publish products or appear in the public catalog.
 
 ## Neon and Prisma
 
@@ -80,6 +82,8 @@ Set the public key, private key, and URL endpoint in server/deployment environme
 ## Testing and checks
 
 ```bash
+npm test                 # unit tests (order status rules, delivery pricing)
+npm run lint             # ESLint 9 flat config (eslint.config.mjs)
 npm run prisma:generate
 npm run prisma:validate
 npm run build

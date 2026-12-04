@@ -64,7 +64,7 @@ export async function POST(request) {
     }
     return NextResponse.json({paymentLink:result.data.link,reference:checkoutRef,total:subtotal+fee},{status:201});
   } catch(error) {
-    if(error instanceof AuthorizationError) return NextResponse.json({error:error.message},{status:error.message.includes("required")?401:403});
+    if(error instanceof AuthorizationError) return NextResponse.json({error:error.message},{ status: error.status ?? 403 });
     console.error("Checkout failed",error instanceof Error?error.message:"unknown");
     return NextResponse.json({error:"Unable to create your order."},{status:500});
   }

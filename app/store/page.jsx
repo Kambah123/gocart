@@ -8,7 +8,7 @@ const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || "₦"
 
 export default function Dashboard() {
     const [loading, setLoading] = useState(true)
-    const [data, setData] = useState({ store: null, totalProducts: 0, totalOrders: 0, totalEarnings: 0, ratings: [] })
+    const [data, setData] = useState({ store: null, totalProducts: 0, totalOrders: 0, paidOrders: 0, unpaidOrders: 0, totalEarnings: 0, ratings: [] })
     useEffect(() => {
         fetch("/api/me/dashboard", { cache: "no-store" }).then(async r => {
             const result = await r.json()
@@ -19,12 +19,13 @@ export default function Dashboard() {
     if (loading) return <Loading />
     const cards = [
         { title: "Total Products", value: data.totalProducts, icon: ShoppingBasketIcon },
-        { title: "Total Earnings", value: currency + Number(data.totalEarnings).toLocaleString("en-NG"), icon: CircleDollarSignIcon },
-        { title: "Total Orders", value: data.totalOrders, icon: TagsIcon },
+        { title: "Earnings (paid orders)", value: currency + Number(data.totalEarnings).toLocaleString("en-NG"), icon: CircleDollarSignIcon },
+        { title: "Orders", value: `${data.totalOrders} (${data.unpaidOrders} unpaid)`, icon: TagsIcon },
         { title: "Total Ratings", value: data.ratings.length, icon: StarIcon },
     ]
     return <div className="text-slate-600 mb-28">
         <h1 className="text-2xl text-slate-800 font-semibold">Seller dashboard</h1>
+        <p className="mt-1 text-sm text-slate-500">Earnings include paid orders only and exclude delivery fees, which belong to KebbiMart.</p>
         {data.store && !data.store.isActive && <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your store application is {data.store.status}. Product publishing will be available after approval.</p>}
         <div className="flex flex-wrap gap-5 my-10">{cards.map(({title,value,icon:Icon})=><div key={title} className="flex items-center gap-8 border border-slate-200 p-4 rounded-lg"><div><p className="text-xs">{title}</p><b className="text-2xl text-slate-800">{value}</b></div><Icon size={34} className="text-slate-400"/></div>)}</div>
         <h2 className="font-semibold text-slate-800">Recent reviews</h2>

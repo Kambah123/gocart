@@ -1,7 +1,8 @@
 'use client'
 
 import { addToCart } from "@/lib/features/cart/cartSlice";
-import { StarIcon, TagIcon } from "lucide-react";
+import { StarIcon, StoreIcon, TagIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Image from "next/image";
@@ -56,7 +57,13 @@ const ProductDetails = ({ product }) => {
                     </button>
                 </div>
                 <hr className="border-gray-300 my-5" />
-                <p className="text-sm text-slate-500">Check the seller&apos;s product details and available fulfilment arrangements before placing an order.</p>
+                {product.store?.username
+                    ? <Link href={`/shop/${product.store.username}`} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-700 transition hover:border-emerald-700">
+                        <StoreIcon size={16} className="text-[#00502E]" />
+                        <span>Sold by <strong>{product.store.name || `@${product.store.username}`}</strong></span>
+                    </Link>
+                    : null}
+                <p className="mt-4 text-sm text-slate-500">Check the seller&apos;s product details and available fulfilment arrangements before placing an order.</p>
             </div>
         </div>
     )
