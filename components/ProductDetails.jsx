@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Image from "next/image";
 import Counter from "./Counter";
-import { getProductImages } from "@/lib/catalog/product-image";
 import { useDispatch, useSelector } from "react-redux";
 
 const ProductDetails = ({ product }) => {
@@ -16,8 +15,7 @@ const ProductDetails = ({ product }) => {
     const cart = useSelector(state => state.cart.cartItems);
     const dispatch = useDispatch();
     const router = useRouter();
-    const images = getProductImages(product.images);
-    const [mainImage, setMainImage] = useState(images[0]);
+    const [mainImage, setMainImage] = useState(product.images[0]);
     const addToCartHandler = () => dispatch(addToCart({ productId }));
     const reviewCount = product.rating?.length || 0;
     const averageRating = reviewCount
@@ -31,7 +29,7 @@ const ProductDetails = ({ product }) => {
         <div className="flex max-lg:flex-col gap-12">
             <div className="flex max-sm:flex-col-reverse gap-3">
                 <div className="flex sm:flex-col gap-3">
-                    {images.map((image, index) => (
+                    {product.images.map((image, index) => (
                         <button type="button" key={index} onClick={() => setMainImage(image)} aria-label={`View product image ${index + 1}`} className="bg-slate-100 flex items-center justify-center size-26 rounded-lg group cursor-pointer">
                             <Image src={image} className="group-hover:scale-103 group-active:scale-95 transition" alt={product.name} width={45} height={45} />
                         </button>

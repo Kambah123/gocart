@@ -54,6 +54,7 @@ export async function PATCH(request, { params }) {
             const images = Array.isArray(body.images)
                 ? body.images.filter(url => typeof url === "string" && /^https:\/\//i.test(url)).slice(0, MAX_IMAGES)
                 : [];
+            if (!images.length) return NextResponse.json({ error: "Keep at least one product image." }, { status: 400 });
             data.images = images;
         }
 

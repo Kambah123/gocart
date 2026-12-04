@@ -3,7 +3,6 @@ import { useEffect, useState } from "react"
 import Loading from "@/components/Loading"
 import { toast } from "react-hot-toast"
 import { PRODUCT_CATEGORIES } from "@/lib/catalog/categories"
-import { getProductImage } from "@/lib/catalog/product-image"
 
 const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || "₦"
 
@@ -128,7 +127,7 @@ export default function StoreManageProducts() {
                 <table className="w-full text-left text-sm">
                     <thead className="bg-slate-50 text-slate-600"><tr><th className="p-3">Product</th><th className="p-3">Listed</th><th className="p-3">Price</th><th className="p-3">Stock</th><th className="p-3">Actions</th></tr></thead>
                     <tbody>{products.map(product => <tr key={product.id} className="border-t">
-                        <td className="p-3"><div className="flex items-center gap-3"><img src={getProductImage(product.images)} alt="" className="w-12 h-12 rounded object-cover" /><span className="font-medium text-slate-800">{product.name}</span>{product.isFeatured && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700">Featured</span>}</div></td>
+                        <td className="p-3"><div className="flex items-center gap-3"><img src={product.images?.[0] || "https://placehold.co/80"} alt="" className="w-12 h-12 rounded object-cover" /><span className="font-medium text-slate-800">{product.name}</span>{product.isFeatured && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700">Featured</span>}</div></td>
                         <td className="p-3">{currency}{Number(product.mrp).toLocaleString("en-NG")}</td><td className="p-3">{currency}{Number(product.price).toLocaleString("en-NG")}</td>
                         <td className="p-3"><button disabled={busy === product.id} onClick={() => toggleStock(product)} className={product.inStock ? "text-green-700" : "text-red-600"}>{busy === product.id ? "Saving..." : product.inStock ? "In stock" : "Out of stock"}</button></td>
                         <td className="p-3"><div className="flex gap-3 text-xs font-medium">
