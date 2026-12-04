@@ -49,8 +49,8 @@ export async function POST(request) {
         const images = Array.isArray(body.images) ? body.images.filter((url) => typeof url === "string" && /^https:\/\//i.test(url)).slice(0, 5) : [];
         const mrp = Number(body.mrp);
         const price = Number(body.price);
-        if (!name || name.length > 120 || !description || description.length > 5000 || !category || category.length > 80 || !images.length || !Number.isFinite(mrp) || !Number.isFinite(price) || mrp <= 0 || price <= 0 || price > mrp) {
-            return NextResponse.json({ error: "Provide valid product details, at least one image, and prices where the selling price does not exceed the listed price." }, { status: 400 });
+        if (!name || name.length > 120 || !description || description.length > 5000 || !category || category.length > 80 || !Number.isFinite(mrp) || !Number.isFinite(price) || mrp <= 0 || price <= 0 || price > mrp) {
+            return NextResponse.json({ error: "Provide valid product details and prices where the selling price does not exceed the listed price." }, { status: 400 });
         }
         const product = await prisma.product.create({ data: { name, description, category, images, mrp, price, storeId } });
         return NextResponse.json({ product }, { status: 201 });

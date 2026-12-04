@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react"
 import Loading from "@/components/Loading"
 import { toast } from "react-hot-toast"
+import { getProductImage } from "@/lib/catalog/product-image"
 
 const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || "₦"
 
@@ -92,7 +93,7 @@ export default function AdminProducts() {
             <tbody>{products.map(product => <tr key={product.id} className="border-t align-top">
                 <td className="p-3">
                     <div className="flex items-center gap-3">
-                        <img src={product.images?.[0] || "https://placehold.co/64"} alt="" className="h-10 w-10 rounded object-cover" />
+                        <img src={getProductImage(product.images)} alt="" className="h-10 w-10 rounded object-cover" />
                         <div><p className="font-medium text-slate-800">{product.name}</p><p className="text-xs text-slate-500">{product.category}</p></div>
                     </div>
                 </td>

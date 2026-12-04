@@ -13,7 +13,6 @@ export default function StoreAddProduct() {
 
     const onSubmitHandler = async (e) => {
         e.preventDefault()
-        if (!images.length) return toast.error("Add at least one product image.")
         setLoading(true)
         try {
             const uploaded = []
@@ -44,7 +43,8 @@ export default function StoreAddProduct() {
     return (
         <form onSubmit={onSubmitHandler} className="text-slate-600 mb-28 max-w-3xl">
             <h1 className="text-2xl text-slate-800 font-semibold">Add a product</h1>
-            <p className="mt-6 text-sm">Product images (up to 5, max 5 MB each)</p>
+            <p className="mt-6 text-sm">Product images (optional, up to 5, max 5 MB each)</p>
+            <p className="mt-1 text-xs text-slate-500">Skip images to use a KebbiMart placeholder photo.</p>
             <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={e => { const chosen=Array.from(e.target.files||[]).slice(0,5); setImages(chosen); setPreviews(chosen.map(file=>URL.createObjectURL(file))) }} className="mt-2 block text-sm"/>
             <div className="flex gap-3 mt-3 flex-wrap">{previews.map((src,i)=><img key={i} src={src} alt="" className="w-20 h-20 rounded-lg object-cover border"/>)}</div>
             <label className="block mt-6 text-sm">Product name<input required maxLength={120} value={productInfo.name} onChange={e=>setProductInfo({...productInfo,name:e.target.value})} className="mt-1 w-full border rounded-lg p-3"/></label>

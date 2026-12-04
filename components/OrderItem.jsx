@@ -5,6 +5,7 @@ import Rating from "./Rating";
 import { useState } from "react";
 import RatingModal from "./RatingModal";
 import { ORDER_STATUSES, statusLabel, statusProgress } from "@/lib/orders/status";
+import { getProductImage } from "@/lib/catalog/product-image";
 
 const OrderStatus = ({ order }) => {
     const progress = statusProgress(order.status);
@@ -38,7 +39,7 @@ const OrderItem = ({ order }) => {
                                 <div className="w-20 aspect-square bg-slate-100 flex items-center justify-center rounded-md">
                                     <Image
                                         className="h-14 w-auto"
-                                        src={item.product.images[0]}
+                                        src={getProductImage(item.product.images)}
                                         alt="product_img"
                                         width={50}
                                         height={50}
