@@ -74,6 +74,7 @@ async function scenario(tx) {
     const [auth] = await tx.$queryRaw`SELECT current_user::text AS role_name`;
     assert.equal(auth.role_name,"kebbimart_preview_app");
     await tx.user.create({data:{id:admin,email:admin+"@example.invalid",name:"Preview",image:"",role:"ADMIN"}});
+    fixture.id = admin;
     const previousOrders = (await expect(adminOverview.GET())).orders;
     const items = [];
     for (const id of [admin,vendor]) {
