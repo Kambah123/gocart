@@ -10,13 +10,13 @@ Use Node.js 22 or 24 and npm. Run `npm ci`, copy `.env.example` to a local ignor
 
 ### Authentication
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` using the project's publishable key. Keep email confirmation enabled. Set the Site URL to the canonical storefront domain in Supabase Authentication. Allow the exact callback for each approved environment, including `https://gocart-git-kebbimart-v2-kebbimert.vercel.app/auth/callback` for the V2 preview and `http://localhost:3000/auth/callback` for local work. The preview also requires Vercel access.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` using the project's publishable key. Keep email confirmation enabled. Set the Site URL to the canonical storefront domain in Supabase Authentication. Allow the exact callback for each approved environment, including `https://gocart-eosin.vercel.app/auth/callback` for production and `https://gocart-git-kebbimart-v2-kebbimert.vercel.app/auth/callback` for the V2 preview and `http://localhost:3000/auth/callback` for local work. The preview also requires Vercel access.
 
 The sign-up flow uses PKCE. Customers should open the confirmation link in the same browser. Protected APIs verify the user with Supabase Auth. Only the authenticated UUID is used to match a marketplace account. The database assigns CUSTOMER by default. Only trusted operators may bootstrap the first ADMIN, and approving a store assigns VENDOR. User-editable metadata supplies the display name only.
 
 ### Postgres
 
-Use `KEBBIMART_DATABASE_URL` with the transaction pooler and the private `kebbimart` schema. The runtime has no fallback database. Use `KEBBIMART_MIGRATION_URL` only for Prisma CLI operations against a verified migration target.
+Use `KEBBIMART_DATABASE_URL` with the transaction pooler and the private `kebbimart` schema. The runtime has no fallback database. Production uses the restricted kebbimart_live login, inheriting the kebbimart_app role. V2 preview uses the kebbimart_preview_app login with its own kebbimart_preview schema. The preview has no database privileges on production orders, users or catalog tables. Keep schema changes synchronized between the two environments. Both use the same Supabase Auth project and image bucket, so use dedicated preview accounts and avoid sensitive test content. Use `KEBBIMART_MIGRATION_URL` only for Prisma CLI operations against a verified migration target.
 
 The hosted project already contains the first four Prisma migrations through `20261204100000_p2_monetization` as one Supabase baseline. Never reapply that SQL to it. Before using Prisma Migrate on an existing deployment, back it up, compare the schema to the migrations and baseline the matching migrations with Prisma. The Supabase migrations include separate private schema permissions and image policies. The database login password is provisioned outside source control.
 

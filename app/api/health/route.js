@@ -16,7 +16,10 @@ async function emailAuthReady() {
 
 export async function GET() {
     const [db, auth] = await Promise.allSettled([
-        prisma.$queryRaw`SELECT 1 FROM kebbimart."Product" p, kebbimart_media.upload_grants g LIMIT 0`,
+        Promise.all([
+            prisma.product.findFirst({ select: { id: true } }),
+            prisma.$queryRaw`SELECT 1 FROM kebbimart_media.upload_grants LIMIT 0`,
+        ]),
         emailAuthReady(),
     ]);
     const connected = db.status === "fulfilled";
