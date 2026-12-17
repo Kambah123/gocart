@@ -1,3 +1,4 @@
+import { releaseExpired } from "@/lib/orders/inventory.mjs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { AuthorizationError, requireRole } from "@/lib/auth/authorization";
@@ -9,11 +10,12 @@ export const dynamic = "force-dynamic";
 export async function GET() {
     try {
         await requireRole("ADMIN");
+        await releaseExpired(prisma);
         const [products, orders, stores, allOrders] = await Promise.all([
             prisma.product.count(),
-            prisma.order.count(),
+            prisma.order.count({ where: { releasedAt: null } }),
             prisma.store.count({ where: { isActive: true, status: "approved" } }),
-            prisma.order.findMany({ select: { total: true, deliveryFee: true, isPaid: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
+            prisma.order.findMany({ where: { releasedAt: null }, select: { total: true, deliveryFee: true, isPaid: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
         ]);
         const money = summarizeCommission(allOrders);
         return NextResponse.json({

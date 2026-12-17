@@ -56,10 +56,11 @@ export async function GET(request) {
         await releaseExpired(prisma);
         const store = await prisma.store.findFirst({
             where: { username: username.toLowerCase(), isActive: true, status: "approved" },
-            include: {
+            select: {
+                name: true, username: true, logo: true, description: true, address: true, email: true,
                 Product: {
                     where: { inStock: true, stock: { gt: 0 } },
-                    include: { rating: true },
+                    include: { rating: { select: { rating: true } } },
                     orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
                 },
             },

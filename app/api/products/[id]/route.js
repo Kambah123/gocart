@@ -68,7 +68,7 @@ export async function PATCH(request, { params }) {
 
         const mrp = "mrp" in body ? Number(body.mrp) : existing.mrp;
         const price = "price" in body ? Number(body.price) : existing.price;
-        if (!Number.isFinite(mrp) || !Number.isFinite(price) || mrp <= 0 || price <= 0 || price > mrp) {
+        if (![mrp,price].every(n => Number.isSafeInteger(Math.round(n*100)) && n >= 1 && n === Math.round(n*100)/100) || price > mrp) {
             return NextResponse.json({ error: "Prices must be positive and the selling price cannot exceed the listed price." }, { status: 400 });
         }
         if ("mrp" in body) data.mrp = mrp;

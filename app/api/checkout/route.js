@@ -34,7 +34,7 @@ export async function POST(request) {
     if(products.length!==ids.length || products.some(p=>p.stock<quantities.get(p.id))) return NextResponse.json({error:"One or more products are unavailable. Refresh your cart."},{status:409});
     const groups = new Map();
     for(const product of products){ const list=groups.get(product.storeId)||[]; list.push({product,quantity:quantities.get(product.id)}); groups.set(product.storeId,list); }
-    const subtotal = products.reduce((sum,p)=>sum+p.price*quantities.get(p.id),0);
+    const subtotal = products.reduce((sum,p)=>sum+Math.round(p.price*100)*quantities.get(p.id),0)/100;
     const fee = getDeliveryFee(addressInput.city,addressInput.state);
     const total = Math.round((subtotal + fee)*100)/100;
     if (body.total !== total) throw new CheckoutConflict("Your total changed. Refresh the cart to review it.");
@@ -67,7 +67,7 @@ export async function POST(request) {
       const address=await tx.address.create({data:{userId:user.id,...Object.fromEntries(required.map(k=>[k,addressInput[k].trim()]))}});
       const orders=[];
       for(const [storeId,group] of groups){
-        const itemTotal=group.reduce((s,x)=>s+x.product.price*x.quantity,0);
+        const itemTotal=group.reduce((s,x)=>s+Math.round(x.product.price*100)*x.quantity,0)/100;
         const allocatedFee=allocations.get(storeId)||0;
         const order=await tx.order.create({data:{
           total:itemTotal+allocatedFee,deliveryFee:allocatedFee,userId:user.id,storeId,addressId:address.id,

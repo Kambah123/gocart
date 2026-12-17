@@ -32,6 +32,7 @@ const catalog = await route("products");
 const checkout = await route("checkout");
 const orders = await route("me/store-orders");
 const webhook = await route("webhooks/flutterwave");
+const adminOverview = await route("admin/overview");
 const callback = await route("payments/flutterwave/callback");
 hook.deregister();
 
@@ -73,6 +74,7 @@ async function scenario(tx) {
     const [auth] = await tx.$queryRaw`SELECT current_user::text AS role_name`;
     assert.equal(auth.role_name,"kebbimart_preview_app");
     await tx.user.create({data:{id:admin,email:admin+"@example.invalid",name:"Preview",image:"",role:"ADMIN"}});
+    const previousOrders = (await expect(adminOverview.GET())).orders;
     const items = [];
     for (const id of [admin,vendor]) {
         fixture.id = id;
@@ -135,11 +137,15 @@ async function scenario(tx) {
     assert.equal((await expect(notify("preview-fixture"))).verified,false);
     assert.equal(await tx.order.count({where:{paymentReference:late.reference,isPaid:false,reviewTransaction:"21"}}),2);
     for (const item of items) assert.equal((await tx.product.findUnique({where:{id:item.productId}})).stock,1);
+    fixture.id = admin;
+    const overview = await adminOverview.GET();
+    const summary = await expect(overview);
+    assert.equal(summary.orders, previousOrders + 4);
     console.log("Preview pass: simulated gateway, webhook, callback, stock recovery and late payment");
     throw rollback;
 }
 try {
-    await db.$transaction(scenario,{timeout:60000,maxWait:10000});
+    await db.$transaction(scenario,{timeout:120000,maxWait:10000});
     throw Error("Preview test did not roll back");
 } catch (error) {
     if (error !== rollback) throw error;

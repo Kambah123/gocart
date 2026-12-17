@@ -18,7 +18,7 @@ export async function GET(request) {
 
         const where = {
             ...(isOrderStatus(status) ? { status } : {}),
-            ...(paid === "true" ? { isPaid: true } : paid === "false" ? { isPaid: false } : {}),
+            ...(paid === "true" ? { isPaid: true } : paid === "false" ? { isPaid: false, releasedAt: null } : {}),
         };
 
         const [orders, totals] = await Promise.all([
@@ -33,7 +33,7 @@ export async function GET(request) {
                 orderBy: { createdAt: "desc" },
                 take: limit,
             }),
-            prisma.order.findMany({ select: { total: true, deliveryFee: true, isPaid: true } }),
+            prisma.order.findMany({ where: { releasedAt: null }, select: { total: true, deliveryFee: true, isPaid: true } }),
         ]);
 
         const paidOrders = totals.filter(order => order.isPaid);
