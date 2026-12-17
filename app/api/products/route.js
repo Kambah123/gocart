@@ -1,3 +1,4 @@
+import { catalogLimit } from "@/lib/catalog/limits.mjs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { AuthorizationError, requireOwnedStore } from "@/lib/auth/authorization";
@@ -11,8 +12,7 @@ export async function GET(request) {
         const search = (searchParams.get("search") || "").trim().slice(0, 100);
         const category = (searchParams.get("category") || "").trim().slice(0, 80);
         const featuredOnly = ["1", "true", "yes"].includes((searchParams.get("featured") || "").toLowerCase());
-        const requestedLimit = Number(searchParams.get("limit"));
-        const take = Number.isFinite(requestedLimit) ? Math.min(Math.max(Math.trunc(requestedLimit), 1), 100) : 48;
+        const take = catalogLimit(searchParams.get("limit"));
         // Explicit id lookup, used by the cart and product page so they are not
         // limited to the most recent page of the catalogue.
         const ids = [...new Set((searchParams.get("ids") || "").split(",").map(value => value.trim()).filter(Boolean))].slice(0, 100);

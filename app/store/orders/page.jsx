@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react"
 import Loading from "@/components/Loading"
 import { toast } from "react-hot-toast"
-import { nextStatus, statusLabel, ORDER_STATUSES, statusProgress } from "@/lib/orders/status"
+import { awaitingPayment, nextStatus, statusLabel, ORDER_STATUSES, statusProgress } from "@/lib/orders/status"
 
 const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || "₦"
 
@@ -75,7 +75,7 @@ export default function StoreOrders() {
                         </div>
                     </td>
                     <td className="p-3">
-                        {target
+                        {awaitingPayment(order) ? <span className="text-sm text-amber-800">Awaiting payment</span> : target
                             ? <button disabled={busy === order.id} onClick={() => advance(order)} className="rounded-lg bg-[#00502E] px-3 py-2 text-xs font-medium text-white disabled:opacity-50">{busy === order.id ? "Saving..." : ACTION_LABELS[target]}</button>
                             : <span className="text-xs text-slate-400">Fulfilled</span>}
                     </td>

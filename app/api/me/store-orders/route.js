@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { AuthorizationError, requireUser } from "@/lib/auth/authorization";
-import { canTransition, isOrderStatus, statusLabel, paymentPatchForTransition } from "@/lib/orders/status";
+import { awaitingPayment, canTransition, isOrderStatus, statusLabel, paymentPatchForTransition } from "@/lib/orders/status";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,6 +47,9 @@ export async function PATCH(request) {
         // Deliberately 404 (not 403) so vendors cannot probe other stores' order IDs.
         if (!order || order.storeId !== store.id) return NextResponse.json({ error: "Order not found." }, { status: 404 });
 
+        if (awaitingPayment(order)) {
+            return NextResponse.json({ error: "Wait for payment confirmation before fulfilment." }, { status: 409 });
+        }
         if (!canTransition(order.status, status)) {
             return NextResponse.json(
                 { error: `An order that is "${statusLabel(order.status)}" cannot move to "${statusLabel(status)}".` },
@@ -56,7 +59,7 @@ export async function PATCH(request) {
 
         const data = { status, ...paymentPatchForTransition(order, status) };
         // Guard against two tabs racing the same transition.
-        const updated = await prisma.order.updateMany({ where: { id: order.id, status: order.status }, data });
+        const updated = await prisma.order.updateMany({ where: { id: order.id, status: order.status, isPaid: order.isPaid }, data });
         if (updated.count !== 1) {
             return NextResponse.json({ error: "This order was updated elsewhere. Refresh and try again." }, { status: 409 });
         }
