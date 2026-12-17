@@ -50,6 +50,7 @@ model Product {
   images      String[]
   category    String
   inStock     Boolean  @default(true)
+  stock         Int      @default(0)
   isFeatured  Boolean  @default(false)
   storeId     String
   createdAt   DateTime @default(now())
@@ -72,6 +73,10 @@ model Order {
   paymentMethod   PaymentMethod
   deliveryFee     Float         @default(0)
   paymentReference String?
+  checkoutKey     String?
+  reservedUntil   DateTime?
+  releasedAt      DateTime?
+  reviewTransaction String?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   isCouponUsed    Boolean       @default(false)
@@ -81,6 +86,8 @@ model Order {
   address         Address       @relation(fields: [addressId], references: [id])
   orderItems      OrderItem[]
   @@index([paymentReference])
+  @@unique([userId, checkoutKey, storeId])
+  @@index([reservedUntil])
 }
 
 model OrderItem {

@@ -1,3 +1,4 @@
+import { validStock } from "@/lib/orders/inventory.mjs";
 import { ownsImage } from "@/lib/storage/images.mjs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
@@ -26,6 +27,12 @@ export async function PATCH(request, { params }) {
 
         const data = {};
 
+        if ("stock" in body) {
+            if (!validStock(body.stock) || !validStock(body.previousStock)) {
+                return NextResponse.json({ error: "Enter a whole number of units between 0 and 1,000,000." }, { status: 400 });
+            }
+            data.stock = body.stock;
+        }
         if ("inStock" in body) {
             if (typeof body.inStock !== "boolean") return NextResponse.json({ error: "A valid stock status is required." }, { status: 400 });
             data.inStock = body.inStock;
@@ -69,10 +76,13 @@ export async function PATCH(request, { params }) {
 
         if (!Object.keys(data).length) return NextResponse.json({ error: "Nothing to update." }, { status: 400 });
 
-        const product = await prisma.product.update({ where: { id }, data });
+        const product = await prisma.product.update({
+            where: { id, ...("stock" in body ? { stock: body.previousStock } : {}) }, data,
+        });
         return NextResponse.json({ product });
     } catch (error) {
         if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.status ?? 403 });
+        if (error?.code === "P2025") return NextResponse.json({ error: "Stock changed. Reload the listing before editing it." }, { status: 409 });
         console.error("Product update failed", error instanceof Error ? error.message : "unknown");
         return NextResponse.json({ error: "Unable to update product." }, { status: 500 });
     }

@@ -17,7 +17,8 @@ async function emailAuthSettings() {
 export async function GET() {
     const [db, auth] = await Promise.allSettled([
         Promise.all([
-            prisma.product.findFirst({ select: { id: true } }),
+            prisma.product.findFirst({ select: { id: true, stock: true } }),
+            prisma.order.findFirst({ select: { checkoutKey: true, reservedUntil: true, releasedAt: true, reviewTransaction: true } }),
             prisma.$queryRaw`SELECT 1 FROM kebbimart_media.upload_grants LIMIT 0`,
         ]),
         emailAuthSettings(),

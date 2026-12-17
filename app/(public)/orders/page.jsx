@@ -1,13 +1,14 @@
 "use client"
 import PageTitle from "@/components/PageTitle"
 import { useEffect, useState } from "react"
-import { useDispatch } from "react-redux"
+import { useDispatch, useStore } from "react-redux"
 import { clearCart } from "@/lib/features/cart/cartSlice"
 import OrderItem from "@/components/OrderItem"
 import Loading from "@/components/Loading"
 
 export default function Orders() {
     const dispatch = useDispatch()
+    const store = useStore()
     const [orders, setOrders] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")
@@ -15,24 +16,36 @@ export default function Orders() {
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search)
-        if (params.get("payment") === "success" || params.get("checkout") === "created") {
-            dispatch(clearCart())
-            if (params.get("payment") === "success") setPaymentNotice("Payment confirmed. Your order is now being processed.")
-            else setPaymentNotice("Your cash-on-delivery order has been placed.")
-        } else if (params.get("payment") === "pending") {
-            setPaymentNotice("We are confirming your payment. Refresh this page shortly.")
-        } else if (params.get("payment") === "failed") {
-            setPaymentNotice("Payment was not completed. Your unpaid order is still available.")
-        }
         fetch("/api/me/orders", { cache: "no-store" })
             .then(async response => {
                 const data = await response.json()
                 if (!response.ok) throw new Error(data.error || "Unable to load orders.")
-                setOrders(data.orders || [])
+                const rows = data.orders || []
+                setOrders(rows)
+                const ref = params.get("ref")
+                const matches = rows.filter(o => ref && o.paymentReference === ref)
+                if (matches.length && matches.every(o => o.isPaid)) {
+                    setPaymentNotice("Payment confirmed. Your order is now being processed.")
+                    let attempt
+                    try { attempt = JSON.parse(sessionStorage.getItem("km:checkout")) } catch {}
+                    if (attempt?.reference === ref) {
+                        const cart = store.getState().cart.cartItems
+                        if (attempt.items.length === Object.keys(cart).length && attempt.items.every(([id,q]) => cart[id] === q)) dispatch(clearCart())
+                        sessionStorage.removeItem("km:checkout")
+                    }
+                } else if (matches.some(o => o.reviewTransaction)) {
+                    setPaymentNotice("Your payment arrived after the hold ended. Contact support before placing another order.")
+                } else if (matches.some(o => !o.releasedAt)) {
+                    setPaymentNotice("Waiting for payment confirmation. Refresh this page shortly.")
+                } else if (params.get("payment") === "failed") {
+                    setPaymentNotice("Payment was not completed. Unpaid reservations expire after 30 minutes.")
+                } else if (rows.some(o => o.id === params.get("created") && o.paymentMethod === "COD")) {
+                    setPaymentNotice("Your cash-on-delivery order has been placed.")
+                }
             })
             .catch(e => setError(e.message))
             .finally(() => setLoading(false))
-    }, [dispatch])
+    }, [dispatch,store])
 
     if (loading) return <Loading />
     if (error) return <div className="min-h-[60vh] flex items-center justify-center text-slate-500">{error}</div>

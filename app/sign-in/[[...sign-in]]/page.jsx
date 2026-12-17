@@ -15,7 +15,9 @@ export default function SignInPage() {
   const [pendingEmail, setPendingEmail] = useState("");
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("confirmation") === "check") {
-      setNotice("Sign in with your email and password.");
+      setNotice("Sign in or request a fresh password reset link. Open the link in the same browser.");
+    } else if (new URLSearchParams(window.location.search).get("reset") === "done") {
+      setNotice("Password updated. Sign in with your new password.");
     }
   }, []);
   async function resend() {
@@ -56,6 +58,7 @@ export default function SignInPage() {
     <Link href="/" className="text-sm text-[#00502E]">← Back to KebbiMart</Link><h1 className="mt-6 text-3xl font-semibold text-slate-900">Welcome back</h1><p className="mt-2 text-sm text-slate-500">Sign in to continue to your KebbiMart account.</p>
     <label className="mt-6 block text-sm font-medium text-slate-700">Email<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3 outline-none focus:border-[#00502E]"/></label>
     <label className="mt-4 block text-sm font-medium text-slate-700">Password<input required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3 outline-none focus:border-[#00502E]"/></label>
+    <Link href="/forgot-password" className="mt-3 block text-right text-sm font-semibold text-emerald-800">Forgot password?</Link>
     {notice && <p role="status" className="mt-4 text-sm text-emerald-800">{notice}</p>}
     {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     <button disabled={pending} className="mt-6 w-full rounded-lg bg-[#00502E] p-3 font-medium text-white disabled:opacity-60">{pending?"Signing in...":"Sign in"}</button><p className="mt-5 text-center text-sm text-slate-600">New to KebbiMart? <Link href="/sign-up" className="font-semibold text-[#00502E]">Create an account</Link></p>

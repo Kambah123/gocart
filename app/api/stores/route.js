@@ -1,3 +1,4 @@
+import { releaseExpired } from "@/lib/orders/inventory.mjs";
 import { ownsImage } from "@/lib/storage/images.mjs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
@@ -52,11 +53,12 @@ export async function GET(request) {
             });
             return NextResponse.json({ stores });
         }
+        await releaseExpired(prisma);
         const store = await prisma.store.findFirst({
             where: { username: username.toLowerCase(), isActive: true, status: "approved" },
             include: {
                 Product: {
-                    where: { inStock: true },
+                    where: { inStock: true, stock: { gt: 0 } },
                     include: { rating: true },
                     orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
                 },

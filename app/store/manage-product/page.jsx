@@ -43,7 +43,7 @@ export default function StoreManageProducts() {
 
     const openEditor = (product) => {
         setEditing(product)
-        setForm({ name: product.name, description: product.description, category: product.category, mrp: String(product.mrp), price: String(product.price) })
+        setForm({ name: product.name, description: product.description, category: product.category, mrp: String(product.mrp), price: String(product.price), stock: String(product.stock) })
         setFiles([])
         setPreviews([])
     }
@@ -90,6 +90,7 @@ export default function StoreManageProducts() {
                     category: form.category,
                     mrp: Number(form.mrp),
                     price: Number(form.price),
+                    ...(Number(form.stock) !== editing.stock ? { stock: Number(form.stock), previousStock: editing.stock } : {}),
                     ...(images ? { images } : {}),
                 }),
             })
@@ -129,7 +130,7 @@ export default function StoreManageProducts() {
                     <tbody>{products.map(product => <tr key={product.id} className="border-t">
                         <td className="p-3"><div className="flex items-center gap-3"><img src={product.images?.[0] || "https://placehold.co/80"} alt="" className="w-12 h-12 rounded object-cover" /><span className="font-medium text-slate-800">{product.name}</span>{product.isFeatured && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] text-emerald-700">Featured</span>}</div></td>
                         <td className="p-3">{currency}{Number(product.mrp).toLocaleString("en-NG")}</td><td className="p-3">{currency}{Number(product.price).toLocaleString("en-NG")}</td>
-                        <td className="p-3"><button disabled={busy === product.id} onClick={() => toggleStock(product)} className={product.inStock ? "text-green-700" : "text-red-600"}>{busy === product.id ? "Saving..." : product.inStock ? "In stock" : "Out of stock"}</button></td>
+                        <td className="p-3"><p className="text-sm font-medium">{product.stock ? product.stock + " available" : "Sold out"}</p><button disabled={busy === product.id} onClick={() => toggleStock(product)} className={product.inStock ? "text-green-700" : "text-red-600"}>{busy === product.id ? "Saving..." : product.inStock ? "Hide listing" : "Show listing"}</button></td>
                         <td className="p-3"><div className="flex gap-3 text-xs font-medium">
                             <button onClick={() => openEditor(product)} className="rounded border border-slate-200 px-3 py-1.5 text-slate-700">Edit</button>
                             <button disabled={busy === product.id} onClick={() => remove(product)} className="rounded border border-red-200 px-3 py-1.5 text-red-600 disabled:opacity-50">Delete</button>
@@ -153,6 +154,7 @@ export default function StoreManageProducts() {
                         <label className="text-sm">Listed price (₦)<input required min="1" step="0.01" type="number" value={form.mrp} onChange={event => setForm({ ...form, mrp: event.target.value })} className="mt-1 w-full rounded-lg border p-3" /></label>
                         <label className="text-sm">Selling price (₦)<input required min="1" step="0.01" type="number" value={form.price} onChange={event => setForm({ ...form, price: event.target.value })} className="mt-1 w-full rounded-lg border p-3" /></label>
                     </div>
+                    <label className="mt-3 block text-sm">Available units (excluding reserved orders)<input type="number" required min="0" max="1000000" step="1" value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})} className="mt-1 block w-full rounded-lg border p-3"/></label>
                     <label className="mt-3 block text-sm">Category<select required value={form.category} onChange={event => setForm({ ...form, category: event.target.value })} className="mt-1 w-full rounded-lg border p-3"><option value="">Choose category</option>{PRODUCT_CATEGORIES.map(category => <option key={category}>{category}</option>)}</select></label>
                     <label className="mt-3 block text-sm">Replace images (optional, up to 5)<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={onFilesChosen} className="mt-1 block w-full text-sm" /></label>
                     <div className="mt-2 flex flex-wrap gap-2">{(previews.length ? previews : editing.images || []).map((src, index) => <img key={index} src={src} alt="" className="h-16 w-16 rounded border object-cover" />)}</div>

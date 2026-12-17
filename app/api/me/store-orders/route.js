@@ -1,3 +1,4 @@
+import { releaseExpired } from "@/lib/orders/inventory.mjs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { AuthorizationError, requireUser } from "@/lib/auth/authorization";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
     try {
         const user = await requireUser();
+        await releaseExpired(prisma);
         const store = await prisma.store.findUnique({ where: { userId: user.id } });
         if (!store || !store.isActive || store.status !== "approved") return NextResponse.json({ orders: [] });
         const orders = await prisma.order.findMany({
@@ -27,9 +29,9 @@ export async function GET() {
 export async function PATCH(request) {
     try {
         const user = await requireUser();
-        const store = await prisma.store.findUnique({ where: { userId: user.id }, select: { id: true, status: true } });
+        const store = await prisma.store.findUnique({ where: { userId: user.id }, select: { id: true, status: true, isActive: true } });
         if (!store) return NextResponse.json({ error: "Submit a seller application before managing orders." }, { status: 403 });
-        if (["rejected", "suspended"].includes(store.status)) {
+        if (!store.isActive || store.status !== "approved") {
             return NextResponse.json({ error: "Your seller account cannot manage orders." }, { status: 403 });
         }
 

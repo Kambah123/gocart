@@ -1,3 +1,4 @@
+import { releaseExpired } from "@/lib/orders/inventory.mjs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { AuthorizationError, requireUser } from "@/lib/auth/authorization";
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
     try {
         const user = await requireUser();
+        await releaseExpired(prisma);
         const store = await prisma.store.findUnique({ where: { userId: user.id } });
         if (!store) return NextResponse.json({ products: [], store: null });
         const products = await prisma.product.findMany({ where: { storeId: store.id }, include: { rating: true }, orderBy: { createdAt: "desc" } });

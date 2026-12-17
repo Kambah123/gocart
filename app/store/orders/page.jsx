@@ -65,11 +65,11 @@ export default function StoreOrders() {
                     <td className="p-3 whitespace-nowrap">{currency}{Number(order.total).toLocaleString("en-NG")}</td>
                     <td className="p-3 whitespace-nowrap text-slate-500">{currency}{Number(order.deliveryFee || 0).toLocaleString("en-NG")}</td>
                     <td className="p-3 whitespace-nowrap">
-                        <span className={`rounded-full px-2 py-0.5 text-xs ${order.isPaid ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{order.isPaid ? "Paid" : "Unpaid"}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-xs ${order.isPaid ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{order.reviewTransaction ? "Payment review" : order.releasedAt ? "Expired" : order.isPaid ? "Paid" : "Unpaid"}</span>
                         <p className="mt-1 text-[11px] text-slate-500">{order.paymentMethod === "COD" ? "Cash on delivery" : order.paymentMethod}</p>
                     </td>
                     <td className="p-3">
-                        <p className="font-medium text-slate-700">{statusLabel(order.status)}</p>
+                        <p className="font-medium text-slate-700">{order.releasedAt ? "Hold released" : statusLabel(order.status)}</p>
                         <div className="mt-2 flex gap-1" aria-label={`Fulfilment step ${progress + 1} of ${ORDER_STATUSES.length}`}>
                             {ORDER_STATUSES.map((step, index) => <span key={step} className={`h-1.5 w-6 rounded-full ${index <= progress ? "bg-[#00502E]" : "bg-slate-200"}`} />)}
                         </div>

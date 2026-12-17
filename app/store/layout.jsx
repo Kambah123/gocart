@@ -4,8 +4,8 @@ import { AuthorizationError, requireRole } from "@/lib/auth/authorization";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-    title: "GoCart. - Store Dashboard",
-    description: "GoCart. - Store Dashboard",
+    title: "KebbiMart | Store Dashboard",
+    description: "KebbiMart | Store Dashboard",
 };
 
 export default async function RootAdminLayout({ children }) {

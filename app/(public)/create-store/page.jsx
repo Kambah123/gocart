@@ -57,7 +57,7 @@ export default function CreateStore() {
                 <p className="font-semibold text-lg">{existingStore.name}</p>
                 <p className="text-slate-500 mt-1">Store username: @{existingStore.username}</p>
                 <p className="mt-4 text-sm">Status: <strong className="capitalize">{existingStore.status}</strong></p>
-                <p className="text-sm text-slate-500 mt-2">{existingStore.isActive ? "Your store is live." : "Your store is awaiting review. You can access seller tools once it is approved."}</p>
+                <p className="text-sm text-slate-500 mt-2">{existingStore.isActive ? "Your store is live." : existingStore.status === "rejected" ? "Your application was declined. Contact KebbiMart for help." : existingStore.status === "suspended" ? "Your store is suspended. Contact KebbiMart for help." : "Your store is awaiting review. You can access seller tools once it is approved."}</p>
             </div>
         </main>
     )

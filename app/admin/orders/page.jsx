@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react"
 import Loading from "@/components/Loading"
 import { toast } from "react-hot-toast"
-import { nextStatus, statusLabel, ORDER_STATUSES } from "@/lib/orders/status"
+import { awaitingPayment, nextStatus, statusLabel, ORDER_STATUSES } from "@/lib/orders/status"
 
 const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || "₦"
 const ACTION_LABELS = { PROCESSING: "Start processing", SHIPPED: "Mark shipped", DELIVERED: "Mark delivered" }
@@ -95,9 +95,9 @@ export default function AdminOrders() {
                     <td className="p-3">{order.orderItems.reduce((n, item) => n + item.quantity, 0)}</td>
                     <td className="whitespace-nowrap p-3">{currency}{Number(order.total).toLocaleString("en-NG")}</td>
                     <td className="whitespace-nowrap p-3 text-slate-500">{currency}{Number(order.deliveryFee || 0).toLocaleString("en-NG")}</td>
-                    <td className="whitespace-nowrap p-3"><span className={`rounded-full px-2 py-0.5 text-xs ${order.isPaid ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{order.isPaid ? "Paid" : "Unpaid"}</span><p className="mt-1 text-[11px] text-slate-500">{order.paymentMethod}</p></td>
-                    <td className="p-3">{statusLabel(order.status)}</td>
-                    <td className="p-3">{target
+                    <td className="whitespace-nowrap p-3"><span className={`rounded-full px-2 py-0.5 text-xs ${order.isPaid ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{order.reviewTransaction ? "Payment review" : order.releasedAt ? "Expired" : order.isPaid ? "Paid" : "Unpaid"}</span><p className="mt-1 text-[11px] text-slate-500">{order.paymentMethod}</p>{order.reviewTransaction && <p className="text-amber-800">Review transaction #{order.reviewTransaction}</p>}</td>
+                    <td className="p-3">{order.releasedAt ? "Hold released" : statusLabel(order.status)}</td>
+                    <td className="p-3">{awaitingPayment(order) ? <span className="text-xs text-amber-800">{order.releasedAt ? "Closed" : "Awaiting payment"}</span> : target
                         ? <button disabled={busy === order.id} onClick={() => advance(order)} className="rounded-lg bg-slate-700 px-3 py-2 text-xs font-medium text-white disabled:opacity-50">{busy === order.id ? "Saving..." : ACTION_LABELS[target]}</button>
                         : <span className="text-xs text-slate-400">Complete</span>}</td>
                 </tr>

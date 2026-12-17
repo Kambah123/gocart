@@ -18,6 +18,7 @@ export default function Cart() {
     const [cartArray, setCartArray] = useState([]);
     const [totalPrice, setTotalPrice] = useState(0);
     const [unavailable, setUnavailable] = useState([]);
+    const [error,setError] = useState(false);
     const [loading, setLoading] = useState(true);
 
     // Resolve the cart from the API by id so items are never limited to the
@@ -33,6 +34,7 @@ export default function Cart() {
         }
 
         let active = true;
+        setError(false);
         setLoading(true);
         fetch(`/api/products?ids=${encodeURIComponent(ids.join(","))}`, { cache: 'no-store' })
             .then(async response => {
@@ -50,7 +52,7 @@ export default function Cart() {
                 setUnavailable(ids.filter(id => !products.some(item => item.id === id)));
                 setTotalPrice(rows.reduce((sum, row) => sum + row.price * row.quantity, 0));
             })
-            .catch(() => { if (active) { setCartArray([]); setTotalPrice(0); } })
+            .catch(() => { if (active) { setError(true); setCartArray([]); setTotalPrice(0); } })
             .finally(() => { if (active) setLoading(false); });
 
         return () => { active = false; };
@@ -62,7 +64,8 @@ export default function Cart() {
 
     if (loading) return <div className="min-h-[80vh] mx-6 flex items-center justify-center text-slate-400"><h1 className="text-2xl font-semibold">Loading your cart...</h1></div>;
 
-    return cartArray.length > 0 ? (
+    if (error) return <div role="alert" className="p-12 text-center">Unable to load your cart. <button className="underline" onClick={()=>window.location.reload()}>Try again</button></div>;
+    return cartArray.length > 0 || unavailable.length > 0 ? (
         <div className="min-h-screen mx-6 text-slate-800">
 
             <div className="max-w-7xl mx-auto ">
@@ -94,13 +97,13 @@ export default function Cart() {
                                             </div>
                                             <div>
                                                 <p className="max-sm:text-sm">{item.name}</p>
-                                                <p className="text-xs text-slate-500">{item.category}</p>
+                                                <p className="text-xs text-slate-500">{item.category} · {item.stock} available</p>
                                                 <p>{currency}{Number(item.price).toLocaleString('en-NG')}</p>
                                                 {item.store?.username && <p className="text-xs text-slate-500">{item.store.name}</p>}
                                             </div>
                                         </td>
                                         <td className="text-center">
-                                            <Counter productId={item.id} />
+                                            <Counter productId={item.id} max={item.stock} />
                                         </td>
                                         <td className="text-center">{currency}{(item.price * item.quantity).toLocaleString()}</td>
                                         <td className="text-center max-md:hidden">

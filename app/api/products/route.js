@@ -1,3 +1,4 @@
+import { validStock, releaseExpired } from "@/lib/orders/inventory.mjs";
 import { ownsImage } from "@/lib/storage/images.mjs";
 import { catalogLimit } from "@/lib/catalog/limits.mjs";
 import { NextResponse } from "next/server";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request) {
     try {
+        await releaseExpired(prisma);
         const { searchParams } = new URL(request.url);
         const search = (searchParams.get("search") || "").trim().slice(0, 100);
         const category = (searchParams.get("category") || "").trim().slice(0, 80);
@@ -25,9 +27,9 @@ export async function GET(request) {
             : sort === "new" ? [] : [{ isFeatured: "desc" }];
         const products = await prisma.product.findMany({
             where: ids.length
-                ? { id: { in: ids }, store: { isActive: true, status: "approved" } }
+                ? { id: { in: ids }, inStock: true, stock: { gt: 0 }, store: { isActive: true, status: "approved" } }
                 : {
-                    inStock: true,
+                    inStock: true, stock: { gt: 0 },
                     store: { isActive: true, status: "approved" },
                     ...(featuredOnly ? { isFeatured: true } : {}),
                     ...(category ? { category } : {}),
@@ -49,6 +51,7 @@ export async function POST(request) {
     try {
         const body = await request.json();
         const storeId = body.storeId;
+        if (!validStock(body.stock)) return NextResponse.json({ error: "Enter the number of available units." }, { status: 400 });
         const user = await requireOwnedStore(storeId);
         const name = typeof body.name === "string" ? body.name.trim() : "";
         const description = typeof body.description === "string" ? body.description.trim() : "";
@@ -59,7 +62,7 @@ export async function POST(request) {
         if (!name || name.length > 120 || !description || description.length > 5000 || !category || category.length > 80 || !images.length || !Number.isFinite(mrp) || !Number.isFinite(price) || mrp <= 0 || price <= 0 || price > mrp) {
             return NextResponse.json({ error: "Provide valid product details, at least one image, and prices where the selling price does not exceed the listed price." }, { status: 400 });
         }
-        const product = await prisma.product.create({ data: { name, description, category, images, mrp, price, storeId } });
+        const product = await prisma.product.create({ data: { name, description, category, images, mrp, price, storeId, stock: body.stock } });
         return NextResponse.json({ product }, { status: 201 });
     } catch (error) {
         if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.status ?? 403 });

@@ -8,7 +8,7 @@ export default function StoreAddProduct() {
     const router = useRouter()
     const [images, setImages] = useState([])
     const [previews, setPreviews] = useState([])
-    const [productInfo, setProductInfo] = useState({ name: "", description: "", mrp: "", price: "", category: "" })
+    const [productInfo, setProductInfo] = useState({ name: "", description: "", mrp: "", price: "", category: "", stock: "" })
     const [loading, setLoading] = useState(false)
 
     const onSubmitHandler = async (e) => {
@@ -29,7 +29,7 @@ export default function StoreAddProduct() {
             const storeResponse = await fetch("/api/me/store")
             const storeData = await storeResponse.json()
             if (!storeResponse.ok || !storeData.store) throw new Error(storeData.error || "Your seller profile was not found.")
-            const response = await fetch("/api/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...productInfo, mrp: Number(productInfo.mrp), price: Number(productInfo.price), images: uploaded, storeId: storeData.store.id }) })
+            const response = await fetch("/api/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...productInfo, stock: Number(productInfo.stock), mrp: Number(productInfo.mrp), price: Number(productInfo.price), images: uploaded, storeId: storeData.store.id }) })
             const data = await response.json()
             if (!response.ok) throw new Error(data.error || "Unable to add product.")
             toast.success("Product added to your store.")
@@ -53,6 +53,8 @@ export default function StoreAddProduct() {
                 <label className="text-sm">Listed price (₦)<input required min="1" type="number" step="0.01" value={productInfo.mrp} onChange={e=>setProductInfo({...productInfo,mrp:e.target.value})} className="mt-1 w-full border rounded-lg p-3"/></label>
                 <label className="text-sm">Selling price (₦)<input required min="1" type="number" step="0.01" value={productInfo.price} onChange={e=>setProductInfo({...productInfo,price:e.target.value})} className="mt-1 w-full border rounded-lg p-3"/></label>
             </div>
+            <label className="block mt-4 text-sm">Available units<input required min="0" max="1000000" step="1" type="number" value={productInfo.stock} onChange={e=>setProductInfo({...productInfo,stock:e.target.value})} className="mt-1 w-full border rounded-lg p-3"/></label>
+            <p className="mt-1 text-xs">Enter 0 to keep this product off the shelf until it arrives.</p>
             <label className="block mt-4 text-sm">Category<select required value={productInfo.category} onChange={e=>setProductInfo({...productInfo,category:e.target.value})} className="mt-1 w-full border rounded-lg p-3"><option value="">Choose category</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
             <button disabled={loading} className="mt-7 rounded-lg bg-[#00502E] text-white px-7 py-3 disabled:opacity-50">{loading ? "Saving product..." : "Add product"}</button>
         </form>

@@ -22,9 +22,9 @@ export async function POST(request) {
         if (!PURPOSES.has(purpose)) return NextResponse.json({ error: "Unsupported image type." }, { status: 400 });
 
         if (purpose === "products" && user.role !== "ADMIN") {
-            const store = await prisma.store.findUnique({ where: { userId: user.id }, select: { status: true } });
-            if (!store || ["rejected", "suspended"].includes(store.status)) {
-                return NextResponse.json({ error: "Submit a seller application before uploading product images." }, { status: 403 });
+            const store = await prisma.store.findUnique({ where: { userId: user.id }, select: { status: true, isActive: true } });
+            if (!store?.isActive || store.status !== "approved" || user.role !== "VENDOR") {
+                return NextResponse.json({ error: "Store approval is required before uploading product images." }, { status: 403 });
             }
         }
         if (purpose === "categories" && user.role !== "ADMIN") {

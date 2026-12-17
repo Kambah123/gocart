@@ -7,6 +7,8 @@ import RatingModal from "./RatingModal";
 import { ORDER_STATUSES, statusLabel, statusProgress } from "@/lib/orders/status";
 
 const OrderStatus = ({ order }) => {
+    if (order.reviewTransaction) return <p className="text-sm text-amber-800">Payment under review. Please do not pay again.</p>;
+    if (order.releasedAt) return <p className="text-sm text-slate-600">Payment window closed. Stock released.</p>;
     const progress = statusProgress(order.status);
     return (
         <div className="text-sm">

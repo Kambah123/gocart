@@ -41,13 +41,17 @@ export async function PATCH(request) {
         if (isFeatured !== undefined) data.isFeatured = isFeatured;
         if (!Object.keys(data).length) return NextResponse.json({ error: "Nothing to update." }, { status: 400 });
 
-        const store = await prisma.store.update({ where: { id: storeId }, data });
-        if (status) {
-            await prisma.user.update({
-                where: { id: store.userId },
-                data: { role: status === "approved" ? "VENDOR" : "CUSTOMER" },
-            });
-        }
+        const store = await prisma.$transaction(async tx => {
+            const updated = await tx.store.update({ where: { id: storeId }, data });
+            if (status) {
+                // Store approval must never replace marketplace administration.
+                await tx.user.updateMany({
+                    where: { id: updated.userId, role: { in: ["VENDOR", "CUSTOMER"] } },
+                    data: { role: status === "approved" ? "VENDOR" : "CUSTOMER" },
+                });
+            }
+            return updated;
+        });
         return NextResponse.json({ store });
     } catch (error) {
         if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.status ?? 403 });

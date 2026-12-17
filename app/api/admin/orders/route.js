@@ -1,3 +1,4 @@
+import { releaseExpired } from "@/lib/orders/inventory.mjs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { AuthorizationError, requireRole } from "@/lib/auth/authorization";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request) {
     try {
         await requireRole("ADMIN");
+        await releaseExpired(prisma);
         const { searchParams } = new URL(request.url);
         const status = searchParams.get("status");
         const paid = searchParams.get("paid");

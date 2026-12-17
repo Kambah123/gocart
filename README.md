@@ -39,3 +39,11 @@ Configure Flutterwave, the app origin and webhook secret together in the intende
 ## Contribution and license
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md). The project is licensed under [MIT](./LICENSE.md).
+
+## Phase 1 operations
+
+Password recovery uses Supabase PKCE and the approved storefront URL ending in `/auth/callback`. Open the email on the same browser that requested it. Configure a production SMTP sender and test delivery to a customer address before opening recovery to the public.
+
+Enter available units on every listing. Hiding a listing is independent of stock. Checkout locks stock in product order and rejects stale prices, shortages and repeated checkout keys. Cash orders consume units immediately. Flutterwave offers a 25-minute payment window with a 30-minute reservation. Catalog, checkout and order reads reclaim expired unpaid holds in batches. Late verified payments on released orders need manual review under Admin → Orders before any refund or reordering. Do not ship those orders.
+
+For Flutterwave v3, register the HTTPS storefront endpoint `/api/webhooks/flutterwave` with the matching server secret hash and retries enabled. Use separate sandbox credentials and the preview origin when testing. Check success, failure, duplicate notifications, mismatched totals, delayed verification and refunds before processing customer payments.

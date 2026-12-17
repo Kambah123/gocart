@@ -8,6 +8,7 @@ export async function GET(request) {
   if(status!=="successful" || !id || !ref) return NextResponse.redirect(base+"/orders?payment=failed");
   try {
     const result=await verifyFlutterwaveTransaction(id,ref);
-    return NextResponse.redirect(base+(result.ok?"/orders?payment=success":"/orders?payment=pending"));
+    const outcome = result.ok ? "success" : result.reason === "manual_review" ? "review" : "pending";
+    return NextResponse.redirect(base+"/orders?payment="+outcome+"&ref="+encodeURIComponent(ref));
   } catch(error) { console.error("Flutterwave callback failed",error); return NextResponse.redirect(base+"/orders?payment=pending"); }
 }
