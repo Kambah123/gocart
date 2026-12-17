@@ -5,7 +5,11 @@ import { ArrowUpRight, ArrowRight, Truck, Store, Wallet } from "lucide-react";
 export default function MarketHero() {
     return <>
         <section className="km-hero">
-            <Image src="/market/shopper.webp" className="km-photo" alt="" width={1200} height={800} priority />
+            <picture>
+                <source media="(max-width: 520px)" srcSet="/market/portrait-540.webp" />
+                <Image src="/market/portrait-1080.webp" className="km-photo" alt=""
+                    width={1080} height={1440} loading="eager" fetchPriority="high" />
+            </picture>
             <div className="km-copy">
                 <p className="km-kicker"><span/> Made for Kebbi</p>
                 <h1>Shop local.<br/><em>Discover more.</em></h1>

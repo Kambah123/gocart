@@ -38,8 +38,33 @@
 .km-links a:first-child { padding-right: 3%; border-right: 1px solid #d9dfdb; }
 .km-links a:last-child { color: #ac490d; }
 .km-links a:hover,.km-actions a:hover,.km-heading a:hover { text-decoration: underline; text-underline-offset: 5px; }
-.km-hero { position: relative; isolation: isolate; background: #ffedcf; overflow: hidden; border-radius: 24px; margin-top: 10px; }
-.km-photo { position: absolute; z-index: -1; inset: 0 0 0 auto; height: 100%; width: 53%; object-fit: cover; object-position: 50% top; mask-image: linear-gradient(to right, transparent, #000 24%); }
+.km-hero { --portrait-center: 74%; position: relative; isolation: isolate; background: linear-gradient(106deg, #ffedcf 40%, #ffdb9d); overflow: hidden; border-radius: 24px; margin-top: 10px; }
+.km-hero::before {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    left: var(--portrait-center);
+    top: 13%;
+    height: 133%;
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: linear-gradient(155deg, #ffc670, #f5a447);
+    box-shadow: 0 0 0 1px #fff3d9, 0 0 0 17px #ffebbf66;
+}
+/* The original portrait has a transparent margin above the head.
+   Keep it anchored at the top and let the banner crop the lower torso. */
+.km-photo {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: var(--portrait-center);
+    transform: translateX(-50%);
+    height: 160%;
+    width: auto;
+    max-width: none;
+    pointer-events: none;
+}
 .km-copy { padding: clamp(32px,3.35vw,50px) 0 clamp(33px,3.5vw,54px) 5.1%; width: 56%; }
 .km-kicker { text-transform: uppercase; color: #79502a; font-size: 12px; font-weight: 600; letter-spacing: .16em; gap: 10px; }
 .km-kicker span { width: 26px; height: 2px; background: #bc581a; }
@@ -98,7 +123,7 @@
     .km-actions { gap: 18px; }
     .km-actions a > span:not(.km-count), .km-actions summary span, .km-links a:nth-child(7) { display: none; }
     .km-tools { gap: 24px; }
-    .km-photo { object-position: 43% top; }
+    .km-hero { --portrait-center: 76%; }
 }
 @media(max-width:820px) {
     .km-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
@@ -130,12 +155,12 @@
     .km-tabs a { display: grid; justify-items: center; gap: 3px; font-size: 11px; color: #66746d; flex: 1; }
     .km-tabs [aria-current] { color: var(--leaf); font-weight: 600; }
     .km-tabs [aria-current] svg { stroke-width: 2.5; }
-    .km-hero { margin-top: 14px; border-radius: 17px; }
+    .km-hero { --portrait-center: 79%; margin-top: 14px; border-radius: 17px; }
     .km-copy { width: 65%; padding: 8vw 0 8vw 5%; }
     .km-hero h1 { font-size: 7.35vw; margin: 12px 0 18px; line-height: 1.06; }
     .km-hero .km-primary { margin: 0; font-size: 13px; gap: 9px; padding: 10px 16px; }
     .km-primary svg { width: 16px; }
-    .km-photo { width: 52%; object-position: 51% top; mask-image: linear-gradient(to right,transparent,#000 35%); }
+    .km-hero::before { height: 111%; top: 17%; }
     .km-intro,.km-benefits > a { display: none; }
     .km-kicker { font-size: 9px; gap: 6px; letter-spacing: .11em; }
     .km-kicker span { width: 15px; }
@@ -162,6 +187,7 @@
     .km-page { padding: 24px 0; }
 }
 @media(max-width:369px) {
+    .km-hero { --portrait-center: 81%; }
     .km-benefits > * > svg,.km-actions a[href="/sign-in"] svg { display:none; }
     .km-search input::placeholder { font-size: 11px; }
 }
