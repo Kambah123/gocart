@@ -42,7 +42,7 @@ export default function StoreShop() {
         </div>
         <div className="max-w-7xl mx-auto mb-40">
             <h2 className="text-2xl mt-12">Products from {storeInfo.name}</h2>
-            {products.length ? <div className="mt-5 grid grid-cols-2 sm:flex flex-wrap gap-6 xl:gap-12">{products.map(product=><ProductCard key={product.id} product={product}/>)}</div> : <p className="mt-5 text-slate-500">This store has not listed any products yet.</p>}
+            {products.length ? <div className="km-grid">{products.map(product=><ProductCard key={product.id} product={product}/>)}</div> : <p className="mt-5 text-slate-500">This store has not listed any products yet.</p>}
         </div>
     </div>
 }

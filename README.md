@@ -1,6 +1,14 @@
 # KebbiMart — Nigerian multi-vendor marketplace
 
-This repository adapts the GoCart Next.js marketplace starter into KebbiMart, a multi-vendor marketplace for Kebbi State, Nigeria. It retains the existing Next.js, Redux, Prisma and Neon architecture and uses Neon Auth while replacing demo storefront and seller flows with database-backed marketplace APIs. Delivery management, live checkout and payment processing remain out of scope until separately implemented and tested.
+KebbiMart is a multi-vendor shopping app for Kebbi State, Nigeria. Customers can browse approved stores, save products on their device and check out with cash on delivery or a configured Flutterwave integration. Live payment processing still requires end-to-end verification.
+
+## V2 preview
+
+The `kebbimart-v2` preview uses Supabase Postgres through a server-only `KEBBIMART_DATABASE_URL` with the transaction pooler and the private `kebbimart` schema. Without this variable the existing Neon adapter uses `DATABASE_URL`. Authentication is still handled separately by Neon Auth. Never expose database credentials through NEXT_PUBLIC variables.
+
+The new Supabase project started empty. The first four Prisma migrations through `20261204100000_p2_monetization` were applied together as a Supabase migration named `kebbimart_private_marketplace_baseline`. Row-level security is enabled and the app role has data access only in the marketplace schema. Before using Prisma Migrate on Supabase, compare the schema, back it up and baseline those four migrations with Prisma using migration credentials targeting the private schema. The Neon setup commands below are for Neon only. Do not apply the original DDL a second time.
+
+The preview is separate from production. Before switching production, reconcile any existing data, confirm auth identities, move preview writes off the production database, and test seller uploads, payments and webhooks. The preview has no production Flutterwave or ImageKit credentials.
 
 ## Existing application and stack
 
@@ -12,7 +20,7 @@ This repository adapts the GoCart Next.js marketplace starter into KebbiMart, a 
 - ImageKit for marketplace image storage and delivery
 - npm as the package manager
 
-The source starter includes storefront, product, cart, order, store dashboard, and admin dashboard pages, plus Product, Store, Order, Address, Coupon, Rating, and User Prisma models. Public product browsing, store applications, seller product management, seller metrics, customer order history, seller order views and admin store review are connected to Neon APIs. Checkout and payment processing are still disabled. Existing order rows can be read, but a complete buyer checkout/order-creation flow is not enabled.
+The source starter includes storefront, product, cart, order, store dashboard, and admin dashboard pages, plus Product, Store, Order, Address, Coupon, Rating, and User Prisma models. Public product browsing, store applications, seller product management, seller metrics, customer order history, seller order views and admin store review use server routes backed by Prisma. Online orders require verified payment to enter fulfilment.
 
 ## Requirements and local setup
 
@@ -104,7 +112,7 @@ Set real service keys only in ignored local/deployment environment files. Neon c
 - Review and baseline the existing production Neon schema before applying additive migrations; configure backup/PITR policy.
 - Configure Inngest production endpoint and keys, then test retries, failure visibility, and event delivery.
 - Configure ImageKit account restrictions and check upload costs/retention.
-- Configure Neon Auth and ImageKit keys, bootstrap the first trusted ADMIN account, and test seller applications, approvals, image uploads and catalog publishing. Implement and test a payment-backed checkout before enabling operational orders.
+- Configure Neon Auth and ImageKit keys, bootstrap the first trusted ADMIN account, and test seller applications, approvals, image uploads and catalog publishing. Verify checkout, payment callbacks, failures and retries before enabling operational orders.
 - Review security headers, rate limiting, logging/alerting, privacy retention, and Nigerian consumer/payment obligations.
 - Do not publish/deploy until the owner explicitly approves.
 
@@ -114,7 +122,7 @@ Vercel blocks new deployments when the resolved Next.js version is vulnerable to
 
 ## Future marketplace schema direction
 
-The current `Order` belongs to exactly one `Store`; multi-vendor checkout should introduce a `ParentOrder` (buyer, address snapshot, checkout total, payment intent/status) and vendor-specific `VendorOrder`/suborders (store, fulfillment status, subtotal, commission/settlement snapshot), with `OrderItem` linked to a suborder. A phased migration can retain the current order table as the vendor suborder table while introducing a parent record and backfilling one parent per existing order. Model payment attempts/transactions separately from orders, including provider references, idempotency keys, amount/currency, and immutable status events. Add explicit `Commission`/`VendorSettlement` ledger records with gross, fee, net, payout status, and audit references. Future delivery assignments should reference a vendor suborder (or shipment package), customer/store pickup and delivery addresses, assigned rider, status history, and timestamps; delivery is deliberately out of scope now. Use `Decimal`/integer minor currency units rather than current floating-point prices before live payments.
+The current `Order` belongs to exactly one `Store`; multi-vendor checkout should introduce a `ParentOrder` (buyer, address snapshot, checkout total, payment intent/status) and vendor-specific `VendorOrder`/suborders (store, fulfillment status, subtotal, commission/settlement snapshot), with `OrderItem` linked to a suborder. A phased migration can retain the current order table as the vendor suborder table while introducing a parent record and backfilling one parent per existing order. Model payment attempts/transactions separately from orders, including provider references, idempotency keys, amount/currency, and immutable status events. Add explicit `Commission`/`VendorSettlement` ledger records with gross, fee, net, payout status, and audit references. Future delivery assignments should reference a vendor suborder (or shipment package), customer/store pickup and delivery addresses, assigned rider, status history, and timestamps; courier assignment is still pending. Use `Decimal`/integer minor currency units rather than current floating-point prices before live payments.
 
 ## Contribution and license
 

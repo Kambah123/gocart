@@ -35,6 +35,22 @@ export async function POST(request) {
     if (paymentMethod === "FLUTTERWAVE" && (!secret || !appUrl.startsWith("https://"))) {
       return NextResponse.json({error:"Online payment is temporarily unavailable. Please choose cash on delivery."},{status:503});
     }
+    // A failed hosted-checkout request must not leave an address or seller orders.
+    // Do not return the hosted link until every seller order has committed.
+    let paymentLink;
+    if (paymentMethod === "FLUTTERWAVE") {
+      const flw=await fetch("https://api.flutterwave.com/v3/payments",{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({
+        tx_ref:checkoutRef,amount:Math.round((subtotal+fee)*100)/100,currency:"NGN",
+        redirect_url:appUrl+"/api/payments/flutterwave/callback",
+        customer:{email:user.email,name:user.name,phonenumber:addressInput.phone},
+        customizations:{title:"KebbiMart",description:"Marketplace order"}
+      })});
+      const result=await flw.json();
+      if(!flw.ok || result.status!=="success" || typeof result.data?.link !== "string" || !result.data.link.startsWith("https://")) {
+        return NextResponse.json({error:"Flutterwave could not start payment. Please retry or choose cash on delivery."},{status:502});
+      }
+      paymentLink = result.data.link;
+    }
     const created = await prisma.$transaction(async tx=>{
       const address=await tx.address.create({data:{userId:user.id,...Object.fromEntries(required.map(k=>[k,addressInput[k].trim()]))}});
       const orders=[];
@@ -51,18 +67,7 @@ export async function POST(request) {
       return orders;
     });
     if(paymentMethod==="COD") return NextResponse.json({orders:created.map(x=>x.id),total:subtotal+fee},{status:201});
-    const flw=await fetch("https://api.flutterwave.com/v3/payments",{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({
-      tx_ref:checkoutRef,amount:Math.round((subtotal+fee)*100)/100,currency:"NGN",
-      redirect_url:appUrl+"/api/payments/flutterwave/callback",
-      customer:{email:user.email,name:user.name,phonenumber:addressInput.phone},
-      customizations:{title:"KebbiMart",description:"Marketplace order"}
-    })});
-    const result=await flw.json();
-    if(!flw.ok || result.status!=="success" || !result.data?.link) {
-      await prisma.order.updateMany({where:{id:{in:created.map(x=>x.id)}},data:{paymentReference:null}});
-      return NextResponse.json({error:"Flutterwave could not start payment. Please retry or choose cash on delivery."},{status:502});
-    }
-    return NextResponse.json({paymentLink:result.data.link,reference:checkoutRef,total:subtotal+fee},{status:201});
+    return NextResponse.json({paymentLink,reference:checkoutRef,total:subtotal+fee},{status:201});
   } catch(error) {
     if(error instanceof AuthorizationError) return NextResponse.json({error:error.message},{ status: error.status ?? 403 });
     console.error("Checkout failed",error instanceof Error?error.message:"unknown");
