@@ -12,9 +12,10 @@ export default function SignInPage() {
   const [pending,setPending]=useState(false);
   const [error,setError]=useState("");
   const [notice, setNotice] = useState("");
+  const [pendingEmail, setPendingEmail] = useState("");
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("confirmation") === "check") {
-      setNotice("Sign in with your email and password. If your confirmation link expired, request another below.");
+      setNotice("Sign in with your email and password.");
     }
   }, []);
   async function resend() {
@@ -31,11 +32,15 @@ export default function SignInPage() {
     finally { setPending(false); }
   }
   async function submit(event) {
-    event.preventDefault(); setPending(true); setError("");
+    event.preventDefault(); setPending(true); setError(""); setNotice(""); setPendingEmail("");
     try {
       const result=await browserClient().auth.signInWithPassword({email:email.trim().toLowerCase(),password});
-      if(result?.error) throw new Error(result.error.message || "Unable to sign in.");
-      if (!result.data?.session) throw new Error("Please confirm your email and sign in again.");
+      if (result.error?.code === "email_not_confirmed") {
+        setPendingEmail(email.trim().toLowerCase());
+        throw new Error("This account still needs confirmation. You can request a new link below.");
+      }
+      if (result.error) throw new Error(result.error.message || "Unable to sign in.");
+      if (!result.data?.session) throw new Error("Unable to start your session. Please sign in again.");
       const roleResponse = await fetch("/api/me/role", { cache: "no-store" });
       const roleData = await roleResponse.json().catch(() => ({}));
       if (!roleResponse.ok) {
@@ -54,6 +59,6 @@ export default function SignInPage() {
     {notice && <p role="status" className="mt-4 text-sm text-emerald-800">{notice}</p>}
     {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     <button disabled={pending} className="mt-6 w-full rounded-lg bg-[#00502E] p-3 font-medium text-white disabled:opacity-60">{pending?"Signing in...":"Sign in"}</button><p className="mt-5 text-center text-sm text-slate-600">New to KebbiMart? <Link href="/sign-up" className="font-semibold text-[#00502E]">Create an account</Link></p>
-    <button type="button" disabled={pending} onClick={resend} className="mt-4 w-full text-sm text-emerald-800">Resend confirmation email</button>
+    {pendingEmail && pendingEmail === email.trim().toLowerCase() && <button type="button" disabled={pending} onClick={resend} className="mt-4 w-full text-sm text-emerald-800">Resend confirmation email</button>}
   </form></main>;
 }

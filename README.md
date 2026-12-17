@@ -10,9 +10,9 @@ Use Node.js 22 or 24 and npm. Run `npm ci`, copy `.env.example` to a local ignor
 
 ### Authentication
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` using the project's publishable key. Keep email confirmation enabled. Set the Site URL to the canonical storefront domain in Supabase Authentication. Allow the exact callback for each approved environment, including `https://gocart-eosin.vercel.app/auth/callback` for production and `https://gocart-git-kebbimart-v2-kebbimert.vercel.app/auth/callback` for the V2 preview and `http://localhost:3000/auth/callback` for local work. The preview also requires Vercel access.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` using the project's publishable key. For instant signup, turn off **Confirm email** in Authentication → Sign In / Providers. This project-wide setting affects production and preview. Set the Site URL to the canonical storefront domain in Supabase Authentication. Allow the exact callback for each approved environment, including `https://gocart-eosin.vercel.app/auth/callback` for production and `https://gocart-git-kebbimart-v2-kebbimert.vercel.app/auth/callback` for the V2 preview and `http://localhost:3000/auth/callback` for local work. The preview also requires Vercel access.
 
-The sign-up flow uses PKCE. Customers should open the confirmation link in the same browser. Protected APIs verify the user with Supabase Auth. Only the authenticated UUID is used to match a marketplace account. The database assigns CUSTOMER by default. Only trusted operators may bootstrap the first ADMIN, and approving a store assigns VENDOR. User-editable metadata supplies the display name only.
+With instant signup, Supabase returns a session immediately. Treat the email address as self-reported, even if Supabase has automatically populated `email_confirmed_at`. Verify identity independently before granting administrative or seller access. If a previous signup still needs confirmation, sign-in offers a resend link. Protected APIs verify the user with Supabase Auth. Only the authenticated UUID is used to match a marketplace account. The database assigns CUSTOMER by default. Only trusted operators may bootstrap the first ADMIN, and approving a store assigns VENDOR. User-editable metadata supplies the display name only.
 
 ### Postgres
 
@@ -32,7 +32,7 @@ Featured placement is admin-controlled. `isFeatured` on `Product` and `Store` is
 
 ## Verification and release
 
-Run `npm test`, `npm run lint`, `npm run prisma:validate` and `npm run build`. The health endpoint at `/api/health` checks database access and Supabase email auth availability. Verify a real email confirmation, login, logout and cross-role image uploads before opening the storefront. Existing accounts from another provider require verified identity mapping before transferring orders or permissions. Avoid linking old account privileges by email.
+Run `npm test`, `npm run lint`, `npm run prisma:validate` and `npm run build`. The health endpoint at `/api/health` checks database access and Supabase email auth availability. The `instantSignup` flag reports whether Supabase allows signups, enables email authentication and auto-confirms new addresses. Test signup, login, logout and cross-role image uploads before opening the storefront. Existing accounts from another provider require verified identity mapping before transferring orders or permissions. Avoid linking old account privileges by email.
 
 Configure Flutterwave, the app origin and webhook secret together in the intended environment. Test payment callbacks and failed starts before accepting real orders.
 
