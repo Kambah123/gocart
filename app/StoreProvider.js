@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Provider, useDispatch } from 'react-redux'
 import { makeStore } from '../lib/store'
-import { setProduct } from '@/lib/features/product/productSlice'
+import { setProduct, catalogError } from '@/lib/features/product/productSlice'
 
 function MarketplaceDataLoader() {
   const dispatch = useDispatch()
@@ -16,7 +16,7 @@ function MarketplaceDataLoader() {
       })
       .catch((error) => {
         console.error('Marketplace catalog could not be loaded:', error.message)
-        if (active) dispatch(setProduct([]))
+        if (active) dispatch(catalogError())
       })
     return () => { active = false }
   }, [dispatch])

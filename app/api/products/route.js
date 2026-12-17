@@ -17,6 +17,11 @@ export async function GET(request) {
         // limited to the most recent page of the catalogue.
         const ids = [...new Set((searchParams.get("ids") || "").split(",").map(value => value.trim()).filter(Boolean))].slice(0, 100);
 
+        const page = Math.min(1000, Math.max(1, parseInt(searchParams.get("page"), 10) || 1));
+        const sort = searchParams.get("sort");
+        const orderBy = sort === "low" || sort === "high"
+            ? [{ price: sort === "low" ? "asc" : "desc" }]
+            : sort === "new" ? [] : [{ isFeatured: "desc" }];
         const products = await prisma.product.findMany({
             where: ids.length
                 ? { id: { in: ids }, store: { isActive: true, status: "approved" } }
@@ -25,13 +30,14 @@ export async function GET(request) {
                     store: { isActive: true, status: "approved" },
                     ...(featuredOnly ? { isFeatured: true } : {}),
                     ...(category ? { category } : {}),
-                    ...(search ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { description: { contains: search, mode: "insensitive" } }] } : {}),
+                    ...(search ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { description: { contains: search, mode: "insensitive" } }, { store: { name: { contains: search, mode: "insensitive" } } }] } : {}),
                 },
             include: { rating: { select: { rating: true } }, store: { select: { name: true, username: true } } },
-            orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
-            take: ids.length ? ids.length : take,
+            orderBy: [...orderBy, { createdAt: "desc" }, { id: "asc" }],
+            skip: ids.length ? 0 : (page - 1) * take,
+            take: ids.length ? ids.length : take + 1,
         });
-        return NextResponse.json({ products });
+        return NextResponse.json({ products: ids.length ? products : products.slice(0, take), hasMore: !ids.length && products.length > take && page < 1000 });
     } catch (error) {
         console.error("Product listing failed", error instanceof Error ? error.message : "unknown");
         return NextResponse.json({ error: "Unable to load products." }, { status: 500 });
