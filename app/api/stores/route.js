@@ -1,3 +1,4 @@
+import { ownsImage } from "@/lib/storage/images.mjs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { AuthorizationError, requireUser } from "@/lib/auth/authorization";
@@ -15,7 +16,10 @@ export async function POST(request) {
         const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
         const contact = typeof body.contact === "string" ? body.contact.trim() : "";
         const address = typeof body.address === "string" ? body.address.trim() : "";
-        const logo = typeof body.logo === "string" && /^https:\/\//i.test(body.logo) ? body.logo : "";
+        const logo = body.logo || "";
+        if (logo && !ownsImage(logo, user.id, "storefronts")) {
+            return NextResponse.json({ error: "Upload the store logo from this account." }, { status: 400 });
+        }
         if (!name || name.length > 100 || username.length < 3 || username.length > 40 || !/^[a-z0-9-]+$/.test(username) || !description || description.length > 1500 || !/^\S+@\S+\.\S+$/.test(email) || !contact || contact.length > 30 || !address || address.length > 300) {
             return NextResponse.json({ error: "Complete all store details with a valid store username and email." }, { status: 400 });
         }

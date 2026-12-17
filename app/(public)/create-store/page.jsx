@@ -67,7 +67,7 @@ export default function CreateStore() {
             <form onSubmit={onSubmitHandler} className="max-w-3xl mx-auto flex flex-col items-start gap-3 text-slate-600">
                 <h1 className="text-3xl text-slate-800 font-semibold">Open your KebbiMart store</h1>
                 <p className="max-w-xl text-sm leading-6">Tell us about your business. Your application will be reviewed before your storefront becomes visible to shoppers.</p>
-                <label className="mt-6 block w-full text-sm">Store logo (optional, JPEG/PNG/WebP/AVIF, max 5 MB)
+                <label className="mt-6 block w-full text-sm">Store logo (optional, JPEG/PNG/WebP/AVIF, max 4 MB)
                     <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e => { const file=e.target.files?.[0] || null; setLogoFile(file); setLogoPreview(file ? URL.createObjectURL(file) : "") }} className="mt-2 block w-full text-sm" />
                     {logoPreview && <img src={logoPreview} alt="Store logo preview" className="mt-3 h-24 w-24 rounded-xl border object-cover" />}
                 </label>

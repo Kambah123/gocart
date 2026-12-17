@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth/client";
+import { destination } from "@/lib/auth/destination.mjs";
+import { browserClient } from "@/lib/auth/client";
 
 export default function SignInPage() {
   const router=useRouter();
@@ -10,21 +11,38 @@ export default function SignInPage() {
   const [password,setPassword]=useState("");
   const [pending,setPending]=useState(false);
   const [error,setError]=useState("");
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("confirmation") === "check") {
+      setNotice("Sign in with your email and password. If your confirmation link expired, request another below.");
+    }
+  }, []);
+  async function resend() {
+    if (!email.trim()) return setError("Enter your email address first.");
+    setPending(true); setError(""); setNotice("");
+    try {
+      const { error } = await browserClient().auth.resend({
+        type: "signup", email: email.trim().toLowerCase(),
+        options: { emailRedirectTo: window.location.origin + "/auth/callback" }
+      });
+      if (error) throw error;
+      setNotice("If your account needs confirmation, check your email for a new link.");
+    } catch (err) { setError(err.message || "Please try again later."); }
+    finally { setPending(false); }
+  }
   async function submit(event) {
     event.preventDefault(); setPending(true); setError("");
     try {
-      const result=await authClient.signIn.email({email:email.trim().toLowerCase(),password});
+      const result=await browserClient().auth.signInWithPassword({email:email.trim().toLowerCase(),password});
       if(result?.error) throw new Error(result.error.message || "Unable to sign in.");
-      const session=await authClient.getSession();
-      if(session?.error) throw new Error(session.error.message || "Could not verify your session.");
-      if(!session?.data?.user) throw new Error("The login request succeeded but no active session was found. Please try again.");
+      if (!result.data?.session) throw new Error("Please confirm your email and sign in again.");
       const roleResponse = await fetch("/api/me/role", { cache: "no-store" });
       const roleData = await roleResponse.json().catch(() => ({}));
       if (!roleResponse.ok) {
         throw new Error(roleData.error || "Your session was created, but your account could not be verified. Please try again.");
       }
       window.dispatchEvent(new Event("kebbimart:auth-changed"));
-      router.replace(roleData.role === "ADMIN" ? "/admin" : "/");
+      router.replace(destination(roleData.role, new URLSearchParams(window.location.search).get("redirect_url")));
       router.refresh();
     } catch(err) { setError(err?.message || "Unable to sign in. Please try again."); }
     finally { setPending(false); }
@@ -33,7 +51,9 @@ export default function SignInPage() {
     <Link href="/" className="text-sm text-[#00502E]">← Back to KebbiMart</Link><h1 className="mt-6 text-3xl font-semibold text-slate-900">Welcome back</h1><p className="mt-2 text-sm text-slate-500">Sign in to continue to your KebbiMart account.</p>
     <label className="mt-6 block text-sm font-medium text-slate-700">Email<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3 outline-none focus:border-[#00502E]"/></label>
     <label className="mt-4 block text-sm font-medium text-slate-700">Password<input required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-300 p-3 outline-none focus:border-[#00502E]"/></label>
+    {notice && <p role="status" className="mt-4 text-sm text-emerald-800">{notice}</p>}
     {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     <button disabled={pending} className="mt-6 w-full rounded-lg bg-[#00502E] p-3 font-medium text-white disabled:opacity-60">{pending?"Signing in...":"Sign in"}</button><p className="mt-5 text-center text-sm text-slate-600">New to KebbiMart? <Link href="/sign-up" className="font-semibold text-[#00502E]">Create an account</Link></p>
+    <button type="button" disabled={pending} onClick={resend} className="mt-4 w-full text-sm text-emerald-800">Resend confirmation email</button>
   </form></main>;
 }

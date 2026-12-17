@@ -40,8 +40,8 @@ export default function ProfilePage() {
             event.target.value = ""
             return
         }
-        if (file.size > 5 * 1024 * 1024) {
-            toast.error("Profile picture must be 5 MB or smaller.")
+        if (file.size > 4 * 1024 * 1024) {
+            toast.error("Profile picture must be 4 MB or smaller.")
             event.target.value = ""
             return
         }
@@ -107,7 +107,7 @@ export default function ProfilePage() {
                     </div>
                     <div>
                         <h2 className="font-semibold text-slate-900">Profile picture</h2>
-                        <p className="mt-1 text-sm text-slate-500">JPEG, PNG, WebP or AVIF. Maximum 5 MB.</p>
+                        <p className="mt-1 text-sm text-slate-500">JPEG, PNG, WebP or AVIF. Maximum 4 MB.</p>
                         {uploading && <p className="mt-2 text-sm text-[#00502E]">Uploading and saving…</p>}
                     </div>
                 </div>

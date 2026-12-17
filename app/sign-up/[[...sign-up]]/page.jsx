@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth/client";
+import { browserClient } from "@/lib/auth/client";
 
 export default function SignUpPage() {
   const router=useRouter(); const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [password,setPassword]=useState("");
@@ -10,11 +10,16 @@ export default function SignUpPage() {
   async function submit(event) {
     event.preventDefault(); setPending(true); setError(""); setNotice("");
     try {
-      const result=await authClient.signUp.email({name:name.trim(),email:email.trim().toLowerCase(),password});
-      if(result?.error) throw new Error(result.error.message || "Unable to create your account.");
-      const session=await authClient.getSession();
-      if(session?.error) throw new Error(session.error.message || "Could not verify your new account.");
-      if(!session?.data?.user) { setNotice("Your account was created, but you are not signed in yet. Check your email for verification instructions, then sign in."); return; }
+      const { data, error } = await browserClient().auth.signUp({
+        email: email.trim().toLowerCase(), password,
+        options: { data: { name: name.trim() }, emailRedirectTo: window.location.origin + "/auth/callback" }
+      });
+      if (error) throw error;
+      if (!data.session) {
+        setPassword("");
+        setNotice("Check your inbox for a confirmation link. Open it in this browser, then sign in.");
+        return;
+      }
       window.dispatchEvent(new Event("kebbimart:auth-changed"));
       router.replace("/"); router.refresh();
     } catch(err) { setError(err?.message || "Unable to create your account. Please try again."); }

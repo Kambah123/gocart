@@ -1,3 +1,4 @@
+import { ownsImage } from "@/lib/storage/images.mjs";
 import { NextResponse } from "next/server";
 import { AuthorizationError, requireUser } from "@/lib/auth/authorization";
 import { prisma } from "@/lib/db/prisma";
@@ -27,13 +28,8 @@ export async function PATCH(request) {
         const image = typeof body.image === "string" ? body.image.trim() : "";
         if (!image || image.length > 2048) return NextResponse.json({ error: "A valid profile image URL is required." }, { status: 400 });
 
-        const endpoint = process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT;
-        if (!endpoint) return NextResponse.json({ error: "Image uploads are not configured." }, { status: 503 });
-        const expectedHost = new URL(endpoint).hostname;
-        let parsed;
-        try { parsed = new URL(image); } catch { return NextResponse.json({ error: "Invalid image URL." }, { status: 400 }); }
-        if (parsed.protocol !== "https:" || parsed.hostname !== expectedHost) {
-            return NextResponse.json({ error: "Profile pictures must be uploaded through the marketplace image service." }, { status: 400 });
+        if (!ownsImage(image, user.id, "profiles")) {
+            return NextResponse.json({ error: "Upload a picture to your own profile first." }, { status: 400 });
         }
 
         const updated = await prisma.user.update({ where: { id: user.id }, data: { image } });

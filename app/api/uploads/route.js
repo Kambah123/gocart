@@ -1,32 +1,18 @@
+import { validateImage, PURPOSES, MAX_UPLOAD_BYTES } from "@/lib/storage/images.mjs";
 import { NextResponse } from "next/server";
 import { AuthorizationError, requireUser } from "@/lib/auth/authorization";
 import { prisma } from "@/lib/db/prisma";
-import { uploadMarketplaceImage } from "@/lib/imagekit/upload";
+import { uploadMarketplaceImage } from "@/lib/storage/upload";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-const PURPOSES = new Set(["products", "storefronts", "categories", "profiles"]);
-
-function describeUploadError(error) {
-    if (error instanceof Error && error.message) return error.message;
-    if (error && typeof error === "object") {
-        const message = error.message
-            || error?.response?.data?.message
-            || error?.response?.data?.error
-            || error?.help;
-        if (message) return String(message);
-    }
-    return String(error);
-}
 
 export async function POST(request) {
     try {
         const user = await requireUser();
         const declaredLength = Number(request.headers.get("content-length") || 0);
         if (declaredLength > MAX_UPLOAD_BYTES + 64 * 1024) {
-            return NextResponse.json({ error: "Image must be 5 MB or smaller." }, { status: 413 });
+            return NextResponse.json({ error: "Image must be 4 MB or smaller." }, { status: 413 });
         }
 
         const form = await request.formData();
@@ -45,27 +31,18 @@ export async function POST(request) {
             return NextResponse.json({ error: "Only administrators can upload category images." }, { status: 403 });
         }
 
-        const image = await uploadMarketplaceImage(file, { userId: user.id, purpose });
+        if (file.size > MAX_UPLOAD_BYTES) return NextResponse.json({ error: "Image must be 4 MB or smaller." }, { status: 413 });
+        const bytes = Buffer.from(await file.arrayBuffer());
+        const extension = validateImage(bytes, file.type);
+        if (!extension) return NextResponse.json({ error: "Choose a valid JPEG, PNG, WebP or AVIF image." }, { status: 400 });
+        const image = await uploadMarketplaceImage(bytes, { userId: user.id, purpose, extension, contentType: file.type });
         return NextResponse.json({ image }, { status: 201 });
     } catch (error) {
         if (error instanceof AuthorizationError) {
             const status = error.status ?? 403;
             return NextResponse.json({ error: error.message }, { status });
         }
-        if (error instanceof TypeError || error instanceof RangeError) {
-            return NextResponse.json({ error: error.message }, { status: 400 });
-        }
-        const detail = describeUploadError(error);
-        console.error("ImageKit upload failed:", detail);
-        const configured = Boolean(process.env.IMAGEKIT_PRIVATE_KEY && process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY && process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT);
-        if (!configured) {
-            return NextResponse.json({ error: "Image uploads are not configured. Check the ImageKit environment variables in the deployment settings." }, { status: 503 });
-        }
-        const authFailure = /authenticat|unauthoriz|invalid.*key|private key/i.test(detail);
-        return NextResponse.json({
-            error: authFailure
-                ? "ImageKit credentials are invalid. Check the IMAGEKIT_* variables in the deployment settings."
-                : `ImageKit rejected the upload: ${detail}`
-        }, { status: 502 });
+        console.error("Marketplace upload failed", error?.name);
+        return NextResponse.json({ error: "The image could not be uploaded. Please retry." }, { status: 502 });
     }
 }

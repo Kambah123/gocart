@@ -1,3 +1,4 @@
+import { ownsImage } from "@/lib/storage/images.mjs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { AuthorizationError, requireOwnedStore, requireRole } from "@/lib/auth/authorization";
@@ -19,9 +20,9 @@ export async function PATCH(request, { params }) {
     try {
         const { id } = await params;
         const body = await request.json();
-        const existing = await prisma.product.findUnique({ where: { id }, select: { storeId: true, mrp: true, price: true } });
+        const existing = await prisma.product.findUnique({ where: { id }, select: { storeId: true, mrp: true, price: true, images: true } });
         if (!existing) return NextResponse.json({ error: "Product not found." }, { status: 404 });
-        await requireOwnedStore(existing.storeId);
+        const user = await requireOwnedStore(existing.storeId);
 
         const data = {};
 
@@ -52,7 +53,7 @@ export async function PATCH(request, { params }) {
         }
         if ("images" in body) {
             const images = Array.isArray(body.images)
-                ? body.images.filter(url => typeof url === "string" && /^https:\/\//i.test(url)).slice(0, MAX_IMAGES)
+                ? body.images.filter(url => existing.images.includes(url) || ownsImage(url, user.id, "products")).slice(0, MAX_IMAGES)
                 : [];
             if (!images.length) return NextResponse.json({ error: "Keep at least one product image." }, { status: 400 });
             data.images = images;

@@ -23,7 +23,7 @@ export default function StoreAddProduct() {
                 form.append("purpose", "products")
                 const response = await fetch("/api/uploads", { method: "POST", body: form })
                 const data = await response.json()
-                if (!response.ok) throw new Error(data.error || "Image upload failed. Check ImageKit setup.")
+                if (!response.ok) throw new Error(data.error || "Image upload failed. Please try again.")
                 uploaded.push(data.image.url)
             }
             const storeResponse = await fetch("/api/me/store")
@@ -44,7 +44,7 @@ export default function StoreAddProduct() {
     return (
         <form onSubmit={onSubmitHandler} className="text-slate-600 mb-28 max-w-3xl">
             <h1 className="text-2xl text-slate-800 font-semibold">Add a product</h1>
-            <p className="mt-6 text-sm">Product images (up to 5, max 5 MB each)</p>
+            <p className="mt-6 text-sm">Product images (up to 5, max 4 MB each)</p>
             <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={e => { const chosen=Array.from(e.target.files||[]).slice(0,5); setImages(chosen); setPreviews(chosen.map(file=>URL.createObjectURL(file))) }} className="mt-2 block text-sm"/>
             <div className="flex gap-3 mt-3 flex-wrap">{previews.map((src,i)=><img key={i} src={src} alt="" className="w-20 h-20 rounded-lg object-cover border"/>)}</div>
             <label className="block mt-6 text-sm">Product name<input required maxLength={120} value={productInfo.name} onChange={e=>setProductInfo({...productInfo,name:e.target.value})} className="mt-1 w-full border rounded-lg p-3"/></label>

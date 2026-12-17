@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { authClient } from "@/lib/auth/client";
+import { browserClient } from "@/lib/auth/client";
 import BrandLogo from "./BrandLogo";
 
 import { useSaved } from "./Saved";
@@ -22,7 +22,7 @@ const Navbar = () => {
 
     const refreshSession = useCallback(async () => {
         try {
-            const result = await authClient.getSession();
+            const result = await browserClient().auth.getUser();
             setUser(result?.data?.user || null);
         } catch (error) {
             console.error("Unable to read KebbiMart session:", error);
@@ -33,12 +33,16 @@ const Navbar = () => {
     }, []);
 
     useEffect(() => {
-        refreshSession();
+        const { data: { subscription } } = browserClient().auth.onAuthStateChange((_event, session) => {
+            setUser(session?.user || null);
+            setAuthLoading(false);
+        });
         const onAuthChanged = () => refreshSession();
         const onFocus = () => refreshSession();
         window.addEventListener("kebbimart:auth-changed", onAuthChanged);
         window.addEventListener("focus", onFocus);
         return () => {
+            subscription.unsubscribe();
             window.removeEventListener("kebbimart:auth-changed", onAuthChanged);
             window.removeEventListener("focus", onFocus);
         };
@@ -52,7 +56,7 @@ const Navbar = () => {
     const handleSignOut = async () => {
         setSigningOut(true);
         try {
-            const result = await authClient.signOut();
+            const result = await browserClient().auth.signOut({ scope: "local" });
             if (result?.error) throw new Error(result.error.message || "Unable to sign out.");
             setUser(null);
             window.dispatchEvent(new Event("kebbimart:auth-changed"));

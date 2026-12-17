@@ -1,3 +1,4 @@
+import { ownsImage } from "@/lib/storage/images.mjs";
 import { catalogLimit } from "@/lib/catalog/limits.mjs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
@@ -48,11 +49,11 @@ export async function POST(request) {
     try {
         const body = await request.json();
         const storeId = body.storeId;
-        await requireOwnedStore(storeId);
+        const user = await requireOwnedStore(storeId);
         const name = typeof body.name === "string" ? body.name.trim() : "";
         const description = typeof body.description === "string" ? body.description.trim() : "";
         const category = typeof body.category === "string" ? body.category.trim() : "";
-        const images = Array.isArray(body.images) ? body.images.filter((url) => typeof url === "string" && /^https:\/\//i.test(url)).slice(0, 5) : [];
+        const images = Array.isArray(body.images) ? body.images.filter(url => ownsImage(url, user.id, "products")).slice(0, 5) : [];
         const mrp = Number(body.mrp);
         const price = Number(body.price);
         if (!name || name.length > 120 || !description || description.length > 5000 || !category || category.length > 80 || !images.length || !Number.isFinite(mrp) || !Number.isFinite(price) || mrp <= 0 || price <= 0 || price > mrp) {

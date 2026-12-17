@@ -4,8 +4,8 @@ generator client {
 
 datasource db {
   provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL_UNPOOLED")
+  url       = env("KEBBIMART_DATABASE_URL")
+  directUrl = env("KEBBIMART_MIGRATION_URL")
 }
 
 model User {
