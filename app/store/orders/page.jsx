@@ -60,8 +60,11 @@ export default function StoreOrders() {
                 const progress = statusProgress(order.status)
                 return <tr key={order.id} className="border-t align-top">
                     <td className="p-3 font-mono text-xs">{order.id.slice(0, 8)}<p className="mt-1 font-sans text-[11px] text-slate-400">{new Date(order.createdAt).toLocaleDateString("en-NG")}</p></td>
-                    <td className="p-3">{order.user?.name}<p className="text-xs text-slate-500">{order.address?.city}, {order.address?.state}</p></td>
-                    <td className="p-3">{order.orderItems.reduce((n, item) => n + item.quantity, 0)}</td>
+                    <td className="p-3">{order.address?.name || order.user?.name}<p>{order.address?.city}, {order.address?.state}</p>
+                    {!order.releasedAt && !order.reviewTransaction && (order.paymentMethod==="COD" || order.isPaid) && <details className="mt-2 min-w-44"><summary className="text-emerald-800 cursor-pointer font-medium">Delivery details</summary>
+                    <address className="not-italic whitespace-normal max-w-64 my-2">{[order.address?.street,order.address?.city,order.address?.state,order.address?.zip,order.address?.country].filter(Boolean).join(", ")}</address>
+                    <a className="underline" href={"tel:"+order.address?.phone?.replace(/[^+0-9]/g,"")}>{order.address?.phone}</a></details>}</td>
+                    <td className="p-3">{order.orderItems.map(item=><p className="min-w-36 whitespace-normal" key={item.productId}>{item.quantity} × {item.productName || item.product.name}</p>)}</td>
                     <td className="p-3 whitespace-nowrap">{currency}{Number(order.total).toLocaleString("en-NG")}</td>
                     <td className="p-3 whitespace-nowrap text-slate-500">{currency}{Number(order.deliveryFee || 0).toLocaleString("en-NG")}</td>
                     <td className="p-3 whitespace-nowrap">

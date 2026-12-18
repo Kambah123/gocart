@@ -17,7 +17,7 @@ export async function GET(request) {
 
         const products = await prisma.product.findMany({
             where: {
-                ...(visibility === "hidden" ? { inStock: false } : visibility === "live" ? { inStock: true } : {}),
+                ...(visibility === "hidden" ? { NOT: { adminHidden:false,inStock:true,stock:{gt:0},store:{isActive:true,status:"approved"} } } : visibility === "live" ? { adminHidden:false,inStock:true,stock:{gt:0},store:{isActive:true,status:"approved"} } : {}),
                 ...(featuredOnly ? { isFeatured: true } : {}),
                 ...(search
                     ? {

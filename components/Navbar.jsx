@@ -15,11 +15,18 @@ const Navbar = () => {
     const { ids } = useSaved();
     const router = useRouter();
     const [search, setSearch] = useState('');
+    const [role,setRole]=useState(null);
     const [user, setUser] = useState(null);
     const [authLoading, setAuthLoading] = useState(true);
     const [signingOut, setSigningOut] = useState(false);
     const cartCount = useSelector(state => state.cart.total);
 
+    useEffect(()=>{
+        let active=true;
+        setRole(null);
+        if(user?.id) fetch("/api/me/role",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(active)setRole(d.role)}).catch(()=>{});
+        return ()=>{active=false};
+    },[user?.id,path]);
     const refreshSession = useCallback(async () => {
         try {
             const result = await browserClient().auth.getUser();
@@ -91,7 +98,10 @@ const Navbar = () => {
                         onKeyDown={e => { if (e.key === "Escape") e.currentTarget.open = false; }}>
                         <summary aria-label="Account"><UserRound/><span>Account</span><ChevronDown size={15}/></summary>
                         <div onClick={e => { e.currentTarget.parentElement.open = false; }}>
-                            <Link href="/profile">Profile</Link><Link href="/orders">My orders</Link>
+                            <Link href="/profile">Profile</Link>
+                            {role==="ADMIN" && <Link href="/admin">Admin dashboard</Link>}
+                            {role==="VENDOR" && <Link href="/store">Seller dashboard</Link>}
+                            <Link href="/activity">Notifications</Link><Link href="/orders">My orders</Link>
                             <button disabled={signingOut} onClick={handleSignOut}><LogOut size={16}/> Sign out</button>
                         </div>
                     </details> : <Link href={profile} aria-label="Sign in"><UserRound/><span>{authLoading ? "Account" : "Sign in"}</span></Link>}

@@ -15,7 +15,8 @@ export async function GET() {
             include: { address: true, store: { select: { name: true, username: true } }, orderItems: { include: { product: { select: { id: true, name: true, images: true, category: true } } } } },
             orderBy: { createdAt: "desc" },
         });
-        return NextResponse.json({ orders });
+        const ratings=await prisma.rating.findMany({where:{userId:user.id,orderId:{in:orders.map(o=>o.id)}},select:{orderId:true,productId:true,rating:true}});
+        return NextResponse.json({ orders:orders.map(o=>({...o,ratings:ratings.filter(r=>r.orderId===o.id)})) });
     } catch (error) {
         if (error instanceof AuthorizationError) return NextResponse.json({ error: error.message }, { status: error.status ?? 403 });
         return NextResponse.json({ error: "Unable to load orders." }, { status: 500 });

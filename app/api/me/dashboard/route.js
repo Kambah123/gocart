@@ -15,7 +15,7 @@ export async function GET() {
         await releaseExpired(prisma);
         const [totalProducts, orders, ratings] = await Promise.all([
             prisma.product.count({ where: { storeId: store.id } }),
-            prisma.order.findMany({ where: { storeId: store.id, releasedAt: null }, select: { total: true, deliveryFee: true, isPaid: true } }),
+            prisma.order.findMany({ where: { storeId: store.id, releasedAt: null }, select: { commissionRate: true, total: true, deliveryFee: true, isPaid: true } }),
             prisma.rating.findMany({ where: { product: { storeId: store.id } }, include: { user: { select: { name: true, image: true } }, product: { select: { id: true, name: true, category: true } } }, orderBy: { createdAt: "desc" }, take: 20 }),
         ]);
         const money = summarizeCommission(orders);

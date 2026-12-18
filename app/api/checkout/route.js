@@ -1,3 +1,5 @@
+import { getCommissionRatePercent } from "@/lib/monetization/commission.mjs";
+import { discounted,usable } from "@/lib/coupons.mjs";
 import { NextResponse } from "next/server";
 import { reserve, releaseExpired, CheckoutConflict, HOLD_MINUTES } from "@/lib/orders/inventory.mjs";
 import { randomUUID } from "node:crypto";
@@ -30,11 +32,15 @@ export async function POST(request) {
     await releaseExpired(prisma);
     const duplicate = await prisma.order.findFirst({where:{userId:user.id,checkoutKey},select:{id:true}});
     if (duplicate) throw new CheckoutConflict("This checkout already exists. Check My orders before retrying.");
-    const products = await prisma.product.findMany({where:{id:{in:ids},inStock:true,store:{isActive:true,status:"approved"}},include:{store:true}});
+    const products = await prisma.product.findMany({where:{id:{in:ids},adminHidden:false, inStock:true,store:{isActive:true,status:"approved"}},include:{store:true}});
     if(products.length!==ids.length || products.some(p=>p.stock<quantities.get(p.id))) return NextResponse.json({error:"One or more products are unavailable. Refresh your cart."},{status:409});
     const groups = new Map();
     for(const product of products){ const list=groups.get(product.storeId)||[]; list.push({product,quantity:quantities.get(product.id)}); groups.set(product.storeId,list); }
-    const subtotal = products.reduce((sum,p)=>sum+Math.round(p.price*100)*quantities.get(p.id),0)/100;
+    const code=String(body.couponCode||"").trim().toUpperCase();
+    const coupon=code ? await prisma.coupon.findUnique({where:{code}}) : null;
+    if(code&&!usable(coupon)) throw new CheckoutConflict("Discount code expired or disabled.");
+    const unit = product=>discounted(product.price,coupon?.discount);
+    const subtotal = products.reduce((sum,p)=>sum+Math.round(unit(p)*100)*quantities.get(p.id),0)/100;
     const fee = getDeliveryFee(addressInput.city,addressInput.state);
     const total = Math.round((subtotal + fee)*100)/100;
     if (body.total !== total) throw new CheckoutConflict("Your total changed. Refresh the cart to review it.");
@@ -63,16 +69,20 @@ export async function POST(request) {
     }
     const reservedUntil = paymentLink ? new Date(Date.now() + HOLD_MINUTES * 60000) : null;
     const created = await prisma.$transaction(async tx=>{
+      if(code){
+        const current=await tx.coupon.findUnique({where:{code}});
+        if(!usable(current)||current.discount!==coupon.discount) throw new CheckoutConflict("Discount code changed. Check your cart.");
+      }
       await reserve(tx, products, quantities);
       const address=await tx.address.create({data:{userId:user.id,...Object.fromEntries(required.map(k=>[k,addressInput[k].trim()]))}});
       const orders=[];
       for(const [storeId,group] of groups){
-        const itemTotal=group.reduce((s,x)=>s+Math.round(x.product.price*100)*x.quantity,0)/100;
+        const itemTotal=group.reduce((s,x)=>s+Math.round(unit(x.product)*100)*x.quantity,0)/100;
         const allocatedFee=allocations.get(storeId)||0;
         const order=await tx.order.create({data:{
-          total:itemTotal+allocatedFee,deliveryFee:allocatedFee,userId:user.id,storeId,addressId:address.id,
-          checkoutKey,reservedUntil,paymentMethod,isPaid:false,paymentReference:paymentMethod==="FLUTTERWAVE"?checkoutRef:null,
-          orderItems:{create:group.map(x=>({productId:x.product.id,quantity:x.quantity,price:x.product.price}))}
+          isCouponUsed:!!code,coupon:code?{code,discount:coupon.discount}:{},total:Math.round((itemTotal+allocatedFee)*100)/100,deliveryFee:allocatedFee,userId:user.id,storeId,addressId:address.id,
+          commissionRate:getCommissionRatePercent(),checkoutKey,reservedUntil,paymentMethod,isPaid:false,paymentReference:paymentMethod==="FLUTTERWAVE"?checkoutRef:null,
+          orderItems:{create:group.map(x=>({productId:x.product.id,productName:x.product.name,quantity:x.quantity,price:unit(x.product)}))}
         }});
         orders.push(order);
       }

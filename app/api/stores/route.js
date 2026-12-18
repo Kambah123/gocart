@@ -59,7 +59,7 @@ export async function GET(request) {
             select: {
                 name: true, username: true, logo: true, description: true, address: true, email: true,
                 Product: {
-                    where: { inStock: true, stock: { gt: 0 } },
+                    where: { adminHidden:false, inStock:true, stock: { gt: 0 } },
                     include: { rating: { select: { rating: true } } },
                     orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
                 },

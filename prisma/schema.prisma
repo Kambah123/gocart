@@ -13,6 +13,7 @@ model User {
   name          String
   email         String
   image         String
+  noticesSeenAt DateTime?
   cart          Json     @default("{}")
   role          UserRole @default(CUSTOMER)
   clerkDeletedAt DateTime?
@@ -49,6 +50,7 @@ model Product {
   price       Float
   images      String[]
   category    String
+  adminHidden Boolean @default(false)
   inStock     Boolean  @default(true)
   stock         Int      @default(0)
   isFeatured  Boolean  @default(false)
@@ -77,6 +79,8 @@ model Order {
   reservedUntil   DateTime?
   releasedAt      DateTime?
   reviewTransaction String?
+  deliveryNote String @default("")
+  commissionRate Float?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   isCouponUsed    Boolean       @default(false)
@@ -91,6 +95,7 @@ model Order {
 }
 
 model OrderItem {
+  productName String?
   orderId   String
   productId String
   quantity  Int
@@ -161,4 +166,22 @@ model Store {
   user        User     @relation(fields: [userId], references: [id])
 
   @@index([isFeatured])
+}
+
+model MoneyRequest {
+  id String @id @default(cuid())
+  kind String
+  userId String
+  storeId String
+  orderId String? @unique
+  requestKey String @unique
+  amount Float
+  reason String
+  state String @default("PENDING")
+  reviewerId String?
+  response String @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([storeId])
+  @@index([userId])
 }

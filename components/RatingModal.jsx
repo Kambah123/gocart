@@ -1,55 +1,23 @@
-'use client'
-
-import { Star } from 'lucide-react';
-import React, { useState } from 'react'
-import { XIcon } from 'lucide-react';
-import toast from 'react-hot-toast';
-
-const RatingModal = ({ ratingModal, setRatingModal }) => {
-
-    const [rating, setRating] = useState(0);
-    const [review, setReview] = useState('');
-
-    const handleSubmit = async () => {
-        if (rating < 0 || rating > 5) {
-            return toast('Please select a rating');
-        }
-        if (review.length < 5) {
-            return toast('write a short review');
-        }
-
-        setRatingModal(null);
-    }
-
-    return (
-        <div className='fixed inset-0 z-120 flex items-center justify-center bg-black/10'>
-            <div className='bg-white p-8 rounded-lg shadow-lg w-96 relative'>
-                <button onClick={() => setRatingModal(null)} className='absolute top-3 right-3 text-gray-500 hover:text-gray-700'>
-                    <XIcon size={20} />
-                </button>
-                <h2 className='text-xl font-medium text-slate-600 mb-4'>Rate Product</h2>
-                <div className='flex items-center justify-center mb-4'>
-                    {Array.from({ length: 5 }, (_, i) => (
-                        <Star
-                            key={i}
-                            className={`size-8 cursor-pointer ${rating > i ? "text-green-400 fill-current" : "text-gray-300"}`}
-                            onClick={() => setRating(i + 1)}
-                        />
-                    ))}
-                </div>
-                <textarea
-                    className='w-full p-2 border border-gray-300 rounded-md mb-4 focus:outline-none focus:ring-2 focus:ring-green-400'
-                    placeholder='Write your review (optional)'
-                    rows='4'
-                    value={review}
-                    onChange={(e) => setReview(e.target.value)}
-                ></textarea>
-                <button onClick={e => toast.promise(handleSubmit(), { loading: 'Submitting...' })} className='w-full bg-green-500 text-white py-2 rounded-md hover:bg-green-600 transition'>
-                    Submit Rating
-                </button>
-            </div>
-        </div>
-    )
+"use client"
+import {useState} from "react"
+import {Star} from "lucide-react"
+import toast from "react-hot-toast"
+export default function RatingModal({ratingModal,setRatingModal,onSaved}){
+ const [rating,rate]=useState(0),[review,write]=useState(""),[busy,setBusy]=useState(false)
+ async function save(){
+  setBusy(true)
+  try {
+   const r=await fetch("/api/me/ratings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...ratingModal,rating,review})})
+   const data=await r.json()
+   if(!r.ok)throw Error(data.error)
+   onSaved(data.rating);setRatingModal(null);toast.success("Review saved")
+  }catch(e){toast.error(e.message)}finally{setBusy(false)}
+ }
+ return <div role="dialog" aria-modal="true" aria-label="Rate product" className="fixed inset-0 bg-black/40 z-[120] grid place-items-center p-4"><div className="bg-white p-6 rounded-2xl w-full max-w-sm space-y-4">
+ <h2 className="text-lg font-semibold">How was your purchase?</h2>
+ <div className="flex">{[1,2,3,4,5].map(n=><button key={n} aria-label={n+" stars"} aria-pressed={rating===n} className="p-2" onClick={()=>rate(n)}><Star fill={n<=rating?"#e9a315":"none"}/></button>)}</div>
+ <textarea maxLength={1000} placeholder="Write your review (optional)" className="w-full border p-3 rounded-lg" value={review} onChange={e=>write(e.target.value)}/>
+ <p className="text-xs">Reviews are public. Leave out personal details.</p>
+ <button disabled={busy||!rating} onClick={save} className="bg-emerald-900 rounded-lg text-white p-3 disabled:opacity-40">Submit rating</button>
+ <button disabled={busy} className="ml-4" onClick={()=>setRatingModal(null)}>Cancel</button></div></div>
 }
-
-export default RatingModal

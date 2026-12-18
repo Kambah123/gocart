@@ -14,7 +14,7 @@ export async function GET() {
             select: {
                 id: true,
                 createdAt: true,
-                total: true,
+                commissionRate: true, total: true,
                 deliveryFee: true,
                 isPaid: true,
                 paymentMethod: true,

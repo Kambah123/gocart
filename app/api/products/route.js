@@ -27,15 +27,15 @@ export async function GET(request) {
             : sort === "new" ? [] : [{ isFeatured: "desc" }];
         const products = await prisma.product.findMany({
             where: ids.length
-                ? { id: { in: ids }, inStock: true, stock: { gt: 0 }, store: { isActive: true, status: "approved" } }
+                ? { id: { in: ids }, adminHidden:false, inStock:true, stock: { gt: 0 }, store: { isActive: true, status: "approved" } }
                 : {
-                    inStock: true, stock: { gt: 0 },
+                    adminHidden:false, inStock:true, stock: { gt: 0 },
                     store: { isActive: true, status: "approved" },
                     ...(featuredOnly ? { isFeatured: true } : {}),
                     ...(category ? { category } : {}),
                     ...(search ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { description: { contains: search, mode: "insensitive" } }, { store: { name: { contains: search, mode: "insensitive" } } }] } : {}),
                 },
-            include: { rating: { select: { rating: true } }, store: { select: { name: true, username: true } } },
+            include: { rating: { select: { rating: true, ...(ids.length===1 ? {review:true,createdAt:true} : {}) }, orderBy:{createdAt:"desc"} }, store: { select: { name: true, username: true } } },
             orderBy: [...orderBy, { createdAt: "desc" }, { id: "asc" }],
             skip: ids.length ? 0 : (page - 1) * take,
             take: ids.length ? ids.length : take + 1,

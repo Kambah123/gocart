@@ -41,6 +41,8 @@ const myOrders = await route("me/orders");
 const adminProducts = await route("admin/products");
 const adminOrders = await route("admin/orders");
 const commissions = await route("admin/commissions");
+const ratings = await route("me/ratings");
+const coupons = await route("coupons");
 hook.deregister();
 
 const admin = randomUUID(), vendor = randomUUID(), buyer = randomUUID();
@@ -135,10 +137,14 @@ async function scenario(tx) {
     await patch(own,{name:"Kebbi fixture",stock:3,previousStock:0});
     assert.equal(await visible(),1);
     fixture.id = admin;
-    await patch(own,{inStock:false,isFeatured:true});
+    await patch(own,{adminHidden:true,isFeatured:true});
+    fixture.id=vendor;
+    await patch(own,{adminHidden:false},403);
+    await patch(own,{inStock:true});
+    fixture.id=admin;
     assert.equal(await visible(),0);
     assert.ok((await expect(adminProducts.GET(endpoint("?featured=1")))).products.some(p=>p.id===own));
-    await patch(own,{inStock:true,isFeatured:false});
+    await patch(own,{adminHidden:false,isFeatured:false});
     await moderate("suspended");
     assert.equal(await visible(),0);
     fixture.id = vendor;
@@ -220,6 +226,14 @@ async function scenario(tx) {
     assert.equal((await tx.order.findUnique({where:{id:order.id}})).isPaid,true);
     console.log("Preview pass: price check, multi-store COD, repeat submission, delivery");
     fixture.id = buyer;
+    const rateOrder = id=>ratings.POST(json({orderId:id,productId:own,rating:4,review:"Preview"}));
+    await expect(rateOrder(foreign),403);
+    await expect(rateOrder(order.id),201);
+    await expect(rateOrder(order.id),409);
+    assert.equal((await history()).find(o=>o.id===order.id).ratings[0].rating,4);
+    fixture.id=vendor;
+    await expect(rateOrder(order.id),403);
+    fixture.id=buyer;
     const online = status => submit({checkoutKey:randomUUID(),paymentMethod:"FLUTTERWAVE"},status);
     await online(502);
     provider = {id:21,status:"successful",currency:"NGN",amount:9000,charged_amount:9000};
@@ -251,10 +265,24 @@ async function scenario(tx) {
     const summary = await expect(overview);
     assert.equal(summary.orders, previousOrders + 4);
     console.log("Preview pass: simulated gateway, webhook, callback, stock recovery and late payment");
+    const code = randomUUID().slice(0,10).toUpperCase();
+    const promo=json({code,date:"2099-12-31",discount:10});
+    await expect(coupons.POST(promo),201);
+    fixture.id=buyer;
+    await expect(coupons.POST(promo),403);
+    const discountBasket={couponCode:code,total:8200,checkoutKey:randomUUID()};
+    await submit({...discountBasket,total:8000},409);
+    const result=await submit(discountBasket);
+    assert.equal(result.total,8200);
+    fixture.id=admin;
+    await expect(coupons.PATCH(json({code})));
+    fixture.id=buyer;
+    await submit({...discountBasket,checkoutKey:randomUUID()},409);
+    console.log("Preview pass: reviews, restriction enforcement and multi-store discount");
     throw rollback;
 }
 try {
-    await db.$transaction(scenario,{timeout:120000,maxWait:10000});
+    await db.$transaction(scenario,{timeout:240000,maxWait:10000});
     throw Error("Preview test did not roll back");
 } catch (error) {
     if (error !== rollback) throw error;

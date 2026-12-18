@@ -26,6 +26,11 @@ export async function PATCH(request, { params }) {
         const user = await requireOwnedStore(existing.storeId);
 
         const data = {};
+        if ("adminHidden" in body) {
+            await requireRole("ADMIN");
+            if (typeof body.adminHidden !== "boolean") return NextResponse.json({error:"Invalid restriction."},{status:400});
+            data.adminHidden = body.adminHidden;
+        }
 
         if ("stock" in body) {
             if (!validStock(body.stock) || !validStock(body.previousStock)) {

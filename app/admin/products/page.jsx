@@ -42,12 +42,12 @@ export default function AdminProducts() {
             const response = await fetch(`/api/products/${product.id}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ inStock: !product.inStock }),
+                body: JSON.stringify({ adminHidden: !product.adminHidden }),
             })
             const data = await response.json()
             if (!response.ok) throw new Error(data.error || "Unable to update this listing.")
-            setProducts(items => items.map(item => (item.id === product.id ? { ...item, inStock: data.product.inStock } : item)))
-            toast.success(data.product.inStock ? "Listing is live again." : "Listing hidden from the storefront.")
+            setProducts(items => items.map(item => (item.id === product.id ? { ...item, adminHidden: data.product.adminHidden } : item)))
+            toast.success(data.product.adminHidden ? "Listing restricted." : "Restriction lifted.")
         } catch (error) {
             toast.error(error.message)
         } finally {
@@ -100,9 +100,9 @@ export default function AdminProducts() {
                 <td className="whitespace-nowrap p-3">{currency}{Number(product.price).toLocaleString("en-NG")}</td>
                 <td className="p-3">{product._count?.orderItems ?? 0}</td>
                 <td className="p-3">{product._count?.rating ?? 0}</td>
-                <td className="p-3"><span className={`rounded-full px-2 py-0.5 text-xs ${product.inStock ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{product.inStock ? "Live" : "Hidden"}</span></td>
+                <td className="p-3"><span className={`rounded-full px-2 py-0.5 text-xs ${!product.adminHidden && product.inStock && product.stock && product.store.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{product.adminHidden ? "Restricted" : product.inStock && product.stock && product.store.isActive ? "Live" : "Unavailable"}</span></td>
                 <td className="p-3"><button disabled={busy === product.id} onClick={() => toggleFeatured(product)} className={`rounded-full px-2 py-0.5 text-xs ${product.isFeatured ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{busy === product.id ? "Saving..." : product.isFeatured ? "Featured" : "Standard"}</button></td>
-                <td className="p-3"><button disabled={busy === product.id} onClick={() => toggleVisibility(product)} className={`rounded-lg px-3 py-2 text-xs font-medium text-white disabled:opacity-50 ${product.inStock ? "bg-slate-600" : "bg-[#00502E]"}`}>{busy === product.id ? "Saving..." : product.inStock ? "Hide" : "Show"}</button></td>
+                <td className="p-3"><button disabled={busy === product.id} onClick={() => toggleVisibility(product)} className={`rounded-lg px-3 py-2 text-xs font-medium text-white disabled:opacity-50 ${product.adminHidden ? "bg-slate-600" : "bg-[#00502E]"}`}>{busy === product.id ? "Saving..." : product.adminHidden ? "Lift restriction" : "Restrict"}</button></td>
             </tr>)}</tbody>
         </table></div> : <p className="rounded-lg border p-6 text-slate-500">No products match this filter.</p>}
     </div>

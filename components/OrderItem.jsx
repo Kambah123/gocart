@@ -28,7 +28,7 @@ const OrderItem = ({ order }) => {
     const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₦';
     const [ratingModal, setRatingModal] = useState(null);
 
-    const { ratings } = useSelector(state => state.rating);
+    const [ratings,setRatings] = useState(order.ratings || []);
 
     return (
         <>
@@ -47,7 +47,7 @@ const OrderItem = ({ order }) => {
                                     />
                                 </div>
                                 <div className="flex flex-col justify-center text-sm">
-                                    <p className="font-medium text-slate-600 text-base">{item.product.name}</p>
+                                    <p className="font-medium text-slate-600 text-base">{item.productName || item.product.name}</p>
                                     <p>{currency}{item.price} Qty : {item.quantity} </p>
                                     <p className="mb-1">{new Date(order.createdAt).toDateString()}</p>
                                     <div>
@@ -55,7 +55,7 @@ const OrderItem = ({ order }) => {
                                             ? <Rating value={ratings.find(rating => order.id === rating.orderId && item.product.id === rating.productId).rating} />
                                             : <button onClick={() => setRatingModal({ orderId: order.id, productId: item.product.id })} className={`text-green-500 hover:bg-green-50 transition ${order.status !== "DELIVERED" && 'hidden'}`}>Rate Product</button>
                                         }</div>
-                                    {ratingModal && <RatingModal ratingModal={ratingModal} setRatingModal={setRatingModal} />}
+                                    {ratingModal?.productId===item.product.id && <RatingModal onSaved={rating=>setRatings(list=>[...list,rating])} ratingModal={ratingModal} setRatingModal={setRatingModal} />}
                                 </div>
                             </div>
                         ))}

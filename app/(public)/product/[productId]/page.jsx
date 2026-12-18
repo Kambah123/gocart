@@ -5,27 +5,16 @@ import Loading from "@/components/Loading";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
 
 export default function Product() {
 
     const { productId } = useParams();
     const [product, setProduct] = useState();
     const [status, setStatus] = useState("loading");
-    const products = useSelector(state => state.product.list);
 
     useEffect(() => {
         let active = true;
         scrollTo(0, 0);
-
-        // Use the already-loaded catalogue when possible, otherwise ask the API
-        // for this exact product so any listing is reachable by direct link.
-        const cached = products.find(item => item.id === productId);
-        if (cached) {
-            setProduct(cached);
-            setStatus("ready");
-            return () => { active = false; };
-        }
 
         setStatus("loading");
         fetch(`/api/products?ids=${encodeURIComponent(productId)}`, { cache: "no-store" })
@@ -40,7 +29,7 @@ export default function Product() {
             .catch(() => { if (active) setStatus("error"); });
 
         return () => { active = false; };
-    }, [productId, products]);
+    }, [productId]);
 
     if (status === "loading") return <Loading />;
 
