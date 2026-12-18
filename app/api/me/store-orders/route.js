@@ -59,7 +59,8 @@ export async function PATCH(request) {
             );
         }
 
-        const data = { status, ...paymentPatchForTransition(order, status) };
+        const deliveryNote=typeof body.deliveryNote==="string"?body.deliveryNote.trim().slice(0,160):"";
+        const data = { status, ...(status==="SHIPPED"?{deliveryNote}:{}), ...paymentPatchForTransition(order, status) };
         // Guard against two tabs racing the same transition.
         const updated = await prisma.order.updateMany({ where: { id: order.id, status: order.status, isPaid: order.isPaid }, data });
         if (updated.count !== 1) {

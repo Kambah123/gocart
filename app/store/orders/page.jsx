@@ -15,6 +15,7 @@ const ACTION_LABELS = {
 export default function StoreOrders() {
     const [orders, setOrders] = useState([])
     const [loading, setLoading] = useState(true)
+    const [notes,setNotes]=useState({})
     const [busy, setBusy] = useState("")
 
     useEffect(() => {
@@ -36,7 +37,7 @@ export default function StoreOrders() {
             const response = await fetch("/api/me/store-orders", {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ orderId: order.id, status: target }),
+                body: JSON.stringify({ orderId: order.id, status: target,deliveryNote:notes[order.id] }),
             })
             const data = await response.json()
             if (!response.ok) throw new Error(data.error || "Unable to update this order.")
@@ -78,6 +79,8 @@ export default function StoreOrders() {
                         </div>
                     </td>
                     <td className="p-3">
+                        {target==="SHIPPED" && <label className="block text-xs mb-2">Courier or tracking reference<input className="block border rounded p-2 mt-1" maxLength={160} placeholder="Optional · visible to buyer" value={notes[order.id]||""} onChange={e=>setNotes({...notes,[order.id]:e.target.value})}/></label>}
+                        {order.deliveryNote && <p className="max-w-52 break-words whitespace-normal">{order.deliveryNote}</p>}
                         {awaitingPayment(order) ? <span className="text-sm text-amber-800">Awaiting payment</span> : target
                             ? <button disabled={busy === order.id} onClick={() => advance(order)} className="rounded-lg bg-[#00502E] px-3 py-2 text-xs font-medium text-white disabled:opacity-50">{busy === order.id ? "Saving..." : ACTION_LABELS[target]}</button>
                             : <span className="text-xs text-slate-400">Fulfilled</span>}

@@ -1,4 +1,5 @@
 "use client"
+import Requests from "@/components/Requests"
 import PageTitle from "@/components/PageTitle"
 import { useEffect, useState } from "react"
 import { useDispatch, useStore } from "react-redux"
@@ -56,7 +57,7 @@ export default function Orders() {
             <table className="w-full max-w-5xl text-slate-500 table-auto border-separate border-spacing-y-8 border-spacing-x-4">
                 <thead><tr className="max-sm:text-sm text-slate-600 max-md:hidden"><th className="text-left">Product</th><th className="text-center">Total Price</th><th className="text-left">Address</th><th className="text-left">Status</th></tr></thead>
                 <tbody>{orders.map(order=><OrderItem order={order} key={order.id}/>)}</tbody>
-            </table>
+            </table><Requests view="buyer" orders={orders}/>
         </div> : <div className="min-h-[70vh] flex items-center justify-center text-slate-500"><h1 className="text-2xl sm:text-3xl font-semibold">You have no orders yet</h1></div>}
     </div>
 }

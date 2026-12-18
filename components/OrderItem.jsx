@@ -12,7 +12,7 @@ const OrderStatus = ({ order }) => {
     const progress = statusProgress(order.status);
     return (
         <div className="text-sm">
-            <p className="font-medium text-slate-700">{statusLabel(order.status)}</p>
+            <p className="font-medium text-slate-700">{statusLabel(order.status)}</p>{order.deliveryNote && <p className="break-words text-emerald-900">{order.deliveryNote}</p>}
             <div className="mt-2 flex gap-1" aria-label={`Fulfilment step ${progress + 1} of ${ORDER_STATUSES.length}`}>
                 {ORDER_STATUSES.map((step, index) => (
                     <span key={step} className={`h-1.5 w-6 rounded-full ${index <= progress ? 'bg-[#00502E]' : 'bg-slate-200'}`} />

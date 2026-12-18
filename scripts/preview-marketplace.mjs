@@ -43,6 +43,8 @@ const adminOrders = await route("admin/orders");
 const commissions = await route("admin/commissions");
 const ratings = await route("me/ratings");
 const coupons = await route("coupons");
+const requests = await route("requests");
+const activity = await route("activity");
 hook.deregister();
 
 const admin = randomUUID(), vendor = randomUUID(), buyer = randomUUID();
@@ -178,7 +180,7 @@ async function scenario(tx) {
     await submit({},409);
     const order = await tx.order.findFirst({where:{id:{in:cod.orders},store:{userId:vendor}}});
     fixture.id = vendor;
-    const advance = (orderId,status) => orders.PATCH(json({orderId,status}));
+    const advance = (orderId,status) => orders.PATCH(json({orderId,status,deliveryNote:"KM test dispatch"}));
     fixture.id = buyer;
     const history = async () => (await expect(myOrders.GET())).orders;
     const buyerOrders = await history();
@@ -265,6 +267,43 @@ async function scenario(tx) {
     const summary = await expect(overview);
     assert.equal(summary.orders, previousOrders + 4);
     console.log("Preview pass: simulated gateway, webhook, callback, stock recovery and late payment");
+    fixture.id=buyer;
+    assert.equal((await history()).find(o=>o.id===order.id).deliveryNote,"KM test dispatch");
+    await expect(requests.GET(endpoint("?view=admin")),403);
+    await expect(requests.GET(endpoint("?view=store")),403);
+    const refundBody=id=>json({kind:"REFUND",orderId:id,reason:"Wrong product",requestKey:randomUUID()});
+    await expect(requests.POST(refundBody(pending.id)),403);
+    const refund=(await expect(requests.POST(refundBody(order.id)),201)).request;
+    assert.equal(refund.amount,order.total);
+    await expect(activity.PATCH());
+    assert.equal((await expect(activity.GET())).items.filter(i=>i.unread).length,0);
+    fixture.id=vendor;
+    await expect(requests.POST(refundBody(order.id)),403);
+    const funds=async()=> (await expect(requests.GET(endpoint("?view=store")))).wallet;
+    assert.equal((await funds()).available,0);
+    const withdraw=amount=>requests.POST(json({kind:"WITHDRAWAL",amount,requestKey:randomUUID()}));
+    await expect(withdraw(1),409);
+    for(const next of ["PROCESSING","SHIPPED","DELIVERED"])await expect(advance(pending.id,next));
+    const max=(await funds()).available;
+    assert.ok(max>0 && max<=3000);
+    await expect(withdraw(max+1),409);
+    const withdrawal=(await expect(withdraw(max),201)).request;
+    assert.equal((await funds()).available,0);
+    const decide=(id,state)=>requests.PATCH(json({id,state,response:"Review complete"}));
+    await expect(decide(withdrawal.id,"APPROVED"),403);
+    fixture.id=admin;
+    await expect(decide(withdrawal.id,"DECLINED"));
+    await expect(decide(withdrawal.id,"APPROVED"),409);
+    await expect(decide(refund.id,"APPROVED"));
+    fixture.id=vendor;
+    assert.equal((await funds()).available,max);
+    fixture.id=buyer;
+    assert.ok((await expect(activity.GET())).items.some(i=>i.unread && i.title.includes("APPROVED")));
+    await expect(requests.POST(refundBody(pending.id)),201);
+    fixture.id=vendor;
+    assert.equal((await funds()).available,0);
+    console.log("Preview pass: delivery notes, activity, refund holds, wallet limits and request decisions");
+    fixture.id=admin;
     const code = randomUUID().slice(0,10).toUpperCase();
     const promo=json({code,date:"2099-12-31",discount:10});
     await expect(coupons.POST(promo),201);
@@ -282,7 +321,7 @@ async function scenario(tx) {
     throw rollback;
 }
 try {
-    await db.$transaction(scenario,{timeout:240000,maxWait:10000});
+    await db.$transaction(scenario,{timeout:360000,maxWait:10000});
     throw Error("Preview test did not roll back");
 } catch (error) {
     if (error !== rollback) throw error;
