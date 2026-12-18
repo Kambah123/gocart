@@ -86,6 +86,11 @@ export async function POST(request) {
         }});
         orders.push(order);
       }
+      // Clear only the exact submitted cart. Keep any edits from another device.
+      if(paymentMethod==="COD"){
+        const submitted=Object.fromEntries(quantities);
+        await tx.user.updateMany({where:{id:user.id,cart:{equals:submitted}},data:{cart:{}}});
+      }
       return orders;
     }, { timeout: 15000 });
     if(paymentMethod==="COD") return NextResponse.json({orders:created.map(x=>x.id),total},{status:201});

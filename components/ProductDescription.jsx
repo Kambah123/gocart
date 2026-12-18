@@ -1,6 +1,6 @@
 'use client'
 import { ArrowRight, StarIcon } from "lucide-react"
-import Image from "next/image"
+import Image from "@/components/MarketImage"
 import Link from "next/link"
 import { useState } from "react"
 

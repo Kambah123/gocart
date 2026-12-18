@@ -45,6 +45,7 @@ const ratings = await route("me/ratings");
 const coupons = await route("coupons");
 const requests = await route("requests");
 const activity = await route("activity");
+const cartApi = await route("me/cart");
 hook.deregister();
 
 const admin = randomUUID(), vendor = randomUUID(), buyer = randomUUID();
@@ -163,6 +164,13 @@ async function scenario(tx) {
     await image("products",403);
     await patch(own,{price:1},403);
     console.log("Preview pass: role boundaries, ownership, stock conflicts, moderation, suspension and restoration");
+    const savedCart={[own]:2};
+    await expect(cartApi.PUT(json({owner:vendor,items:savedCart})),403);
+    await expect(cartApi.PUT(json({owner:buyer,items:savedCart})));
+    assert.deepEqual((await expect(cartApi.GET())).items,savedCart);
+    fixture.id=vendor;
+    assert.deepEqual((await expect(cartApi.GET())).items,{});
+    fixture.id=buyer;
     const address = {name:"Preview",street:"Example",city:"Birnin Kebbi",state:"Kebbi",country:"Nigeria",email:"test@example.invalid",zip:"000",phone:"000"};
     const basket = {address,items,checkoutKey:randomUUID(),paymentMethod:"COD",total:9000};
     const submit = (overrides={},status=201) => expect(checkout.POST(json({...basket,...overrides})),status);
@@ -175,7 +183,9 @@ async function scenario(tx) {
     await submit({address:{...address,city:"Aliero"}},409);
     await submit({paymentMethod:"STRIPE"},400);
     assert.equal((await expect(myOrders.GET())).orders.length,0);
+    await expect(cartApi.PUT(json({owner:buyer,items:{[own]:1,[other]:1}})));
     const cod = await submit();
+    assert.deepEqual((await expect(cartApi.GET())).items,{});
     assert.equal(cod.orders.length,2);
     await submit({},409);
     const order = await tx.order.findFirst({where:{id:{in:cod.orders},store:{userId:vendor}}});
@@ -184,6 +194,9 @@ async function scenario(tx) {
     fixture.id = buyer;
     const history = async () => (await expect(myOrders.GET())).orders;
     const buyerOrders = await history();
+    const fulfilment = buyerOrders.find(o=>o.id===order.id);
+    assert.equal(fulfilment.orderItems[0].productName,"Kebbi fixture");
+    assert.equal(fulfilment.address.street,address.street);
     assert.deepEqual(buyerOrders.map(o=>o.id).sort(),[...cod.orders].sort());
     assert.equal(buyerOrders.reduce((s,o)=>s+o.total,0),9000);
     assert.equal(buyerOrders.reduce((s,o)=>s+o.deliveryFee,0),1000);
@@ -232,6 +245,9 @@ async function scenario(tx) {
     await expect(rateOrder(foreign),403);
     await expect(rateOrder(order.id),201);
     await expect(rateOrder(order.id),409);
+    const detail=(await expect(catalog.GET(endpoint("?ids="+own)))).products[0];
+    assert.equal(detail.rating[0].review,"Preview");
+    assert.equal(detail.rating[0].userId,undefined);
     assert.equal((await history()).find(o=>o.id===order.id).ratings[0].rating,4);
     fixture.id=vendor;
     await expect(rateOrder(order.id),403);
@@ -311,11 +327,13 @@ async function scenario(tx) {
     await expect(coupons.POST(promo),403);
     const discountBasket={couponCode:code,total:8200,checkoutKey:randomUUID()};
     await submit({...discountBasket,total:8000},409);
+    assert.equal((await expect(coupons.GET(endpoint("?code="+code)))).discount,10);
     const result=await submit(discountBasket);
     assert.equal(result.total,8200);
     fixture.id=admin;
     await expect(coupons.PATCH(json({code})));
     fixture.id=buyer;
+    await expect(coupons.GET(endpoint("?code="+code)),404);
     await submit({...discountBasket,checkoutKey:randomUUID()},409);
     console.log("Preview pass: reviews, restriction enforcement and multi-store discount");
     throw rollback;

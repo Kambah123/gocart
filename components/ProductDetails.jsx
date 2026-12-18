@@ -5,7 +5,7 @@ import { StarIcon, StoreIcon, TagIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import Image from "next/image";
+import Image from "@/components/MarketImage";
 import Counter from "./Counter";
 import { useDispatch, useSelector } from "react-redux";
 

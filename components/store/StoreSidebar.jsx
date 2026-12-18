@@ -1,7 +1,7 @@
 'use client'
 import { usePathname } from "next/navigation"
 import { Wallet, Bell, HomeIcon, LayoutListIcon, SquarePenIcon, SquarePlusIcon } from "lucide-react"
-import Image from "next/image"
+import Image from "@/components/MarketImage"
 import Link from "next/link"
 
 const StoreSidebar = ({storeInfo}) => {

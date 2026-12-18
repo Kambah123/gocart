@@ -1,6 +1,5 @@
 'use client'
-import Image from "next/image";
-import { useSelector } from "react-redux";
+import Image from "@/components/MarketImage";
 import Rating from "./Rating";
 import { useState } from "react";
 import RatingModal from "./RatingModal";
@@ -48,7 +47,7 @@ const OrderItem = ({ order }) => {
                                 </div>
                                 <div className="flex flex-col justify-center text-sm">
                                     <p className="font-medium text-slate-600 text-base">{item.productName || item.product.name}</p>
-                                    <p>{currency}{item.price} Qty : {item.quantity} </p>
+                                    <p>{currency}{item.price.toLocaleString("en-NG")} × {item.quantity}</p>
                                     <p className="mb-1">{new Date(order.createdAt).toDateString()}</p>
                                     <div>
                                         {ratings.find(rating => order.id === rating.orderId && item.product.id === rating.productId)
@@ -63,6 +62,7 @@ const OrderItem = ({ order }) => {
                 </td>
 
                 <td className="text-center max-md:hidden">
+                    {order.isCouponUsed && <p className="text-emerald-800">{order.coupon.code} · {order.coupon.discount}% off goods</p>}
                     <p>{currency}{Number(order.total).toLocaleString('en-NG')}</p>
                     {Number(order.deliveryFee) > 0 && <p className="mt-1 text-xs text-slate-500">incl. {currency}{Number(order.deliveryFee).toLocaleString('en-NG')} delivery</p>}
                 </td>

@@ -1,6 +1,6 @@
 "use client";
 import { Plus, Star, Check } from "lucide-react";
-import Image from "next/image";
+import Image from "@/components/MarketImage";
 import Link from "next/link";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-hot-toast";
